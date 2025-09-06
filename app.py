@@ -348,8 +348,6 @@ def main():
                     if visual_chars.get('colony_shape'):
                         st.write(f"• **Colony Shape:** {visual_chars['colony_shape']}")
             
-            with col2:
-                st.metric("AI Confidence", f"{results.get('confidence_percentage', 0)}%")
             
             # Enhanced Species Identification with Database Details
             if results.get('mold_present', False):
