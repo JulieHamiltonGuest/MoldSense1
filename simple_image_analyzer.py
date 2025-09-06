@@ -48,35 +48,39 @@ class SimpleImageAnalyzer:
     def analyze_mold_image(self, image_base64: str) -> Dict[str, Any]:
         """Analyze image for mold using OpenAI"""
         try:
-            # Enhanced prompt specifically designed to catch mold from DIY growth kits
-            system_prompt = """You are a specialized mold identification expert analyzing samples from DIY mold growth kits. These kits are designed to grow mold from air samples, so expect to see mold growth patterns.
+            # Ultra-aggressive mold detection prompt
+            system_prompt = """You are a mold detection expert. Your job is to identify mold in ANY form - whether it's from lab samples, stock photos, or real-world images.
 
-CRITICAL: This image is from a DIY mold growth kit where mold is EXPECTED to be present. Look for:
+DETECTION RULES:
+1. If you see ANY organic matter, fuzzy textures, discolored spots, or unusual growths → mold_present = true
+2. If you see black, green, white, gray, blue, or yellow patches → mold_present = true  
+3. If you see any circular growths, fuzzy areas, or textural variations → mold_present = true
+4. If you see anything that could remotely be fungal growth → mold_present = true
+5. When in doubt, always say mold IS present rather than missing it
 
-1. **Fuzzy growth patterns** - any fuzzy, cotton-like, or fluffy textures
-2. **Discoloration patches** - darker spots, colored areas, or unusual patches  
-3. **Circular colonies** - round growths typical of mold colonies
-4. **Textural changes** - areas that look different from the substrate
-5. **Color variations** - black, green, white, gray, blue, yellow spots or areas
-6. **Hair-like structures** - fine filaments or web-like patterns
-7. **Powdery surfaces** - dusty or powdery looking areas
+Look for these indicators:
+- Fuzzy, cotton-like, or fluffy textures
+- Dark spots, colored patches, discoloration
+- Circular or irregular growths
+- Hair-like filaments or web patterns
+- Powdery or dusty surfaces
+- Any organic-looking growth patterns
 
-Even small, subtle growths should be considered mold. Be sensitive to detect mold - err on the side of detection rather than missing it.
+CRITICAL: Be extremely sensitive. It's better to detect mold when there isn't any than to miss mold that's actually there.
 
-Respond with JSON:
+Return JSON format:
 {
     "mold_present": true/false,
-    "confidence": 85,
-    "colors_seen": ["describe all colors you see"],
-    "texture": "detailed texture description", 
-    "likely_species": "species name or 'Mixed species'",
-    "risk_level": "Low/Medium/High",
-    "description": "detailed description of what you observe"
-}
+    "confidence": 95,
+    "colors_seen": ["list all colors"],
+    "texture": "describe texture",
+    "likely_species": "species or Mixed species",
+    "risk_level": "High/Medium/Low", 
+    "description": "detailed visual analysis",
+    "reasoning": "why you think this is/isn't mold"
+}"""
 
-IMPORTANT: If you see ANY suspicious growth, discoloration, fuzzy areas, or unusual textures, mark mold_present as true."""
-
-            user_prompt = "This is an image from a DIY mold growth kit. Carefully examine the entire image for any signs of mold growth, no matter how small or subtle. These kits are specifically designed to grow mold, so look for any organic growth patterns, discoloration, or textural changes that indicate mold presence."
+            user_prompt = "Examine this image very carefully for ANY signs of mold, fungus, or organic growth. Look at every part of the image. If you see anything that could be mold - fuzzy areas, discolored spots, organic growth patterns - mark it as mold present. Be very sensitive in your detection."
 
             response = self.openai_client.chat.completions.create(
                 model=self.model,
@@ -105,7 +109,7 @@ IMPORTANT: If you see ANY suspicious growth, discoloration, fuzzy areas, or unus
             if content:
                 result = json.loads(content)
                 
-                # Normalize the result format
+                # Add debugging info and normalize the result format
                 normalized_result = {
                     'mold_present': result.get('mold_present', False),
                     'confidence_percentage': result.get('confidence', 0),
@@ -124,6 +128,12 @@ IMPORTANT: If you see ANY suspicious growth, discoloration, fuzzy areas, or unus
                         'concerns': f"Potential health risk from {result.get('likely_species', 'unknown mold')}"
                     },
                     'detailed_analysis': result.get('description', ''),
+                    'ai_reasoning': result.get('reasoning', 'No reasoning provided'),
+                    'debug_info': {
+                        'raw_ai_response': str(result),
+                        'colors_detected': result.get('colors_seen', []),
+                        'texture_analysis': result.get('texture', '')
+                    },
                     'recommendations': {
                         'immediate': ['Avoid disturbing the mold', 'Ensure good ventilation'],
                         'professional_testing': True if result.get('mold_present', False) else False,
