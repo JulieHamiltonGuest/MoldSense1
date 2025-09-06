@@ -351,24 +351,90 @@ def main():
             with col2:
                 st.metric("AI Confidence", f"{results.get('confidence_percentage', 0)}%")
             
-            # Species Identification for Images
+            # Enhanced Species Identification with Database Details
             if results.get('mold_present', False):
                 st.subheader("🧬 Species Identification")
                 
                 species_list = results.get('species_identification', [])
                 if species_list:
+                    # Get the phase analyzer for detailed database info
+                    from phase_analyzer import PhaseAnalyzer
+                    phase_analyzer = PhaseAnalyzer()
+                    
                     for i, species in enumerate(species_list[:3]):  # Top 3
-                        with st.expander(f"{species.get('species_name', 'Unknown')} (Confidence: {species.get('confidence', 0)}%)", 
-                                       expanded=(i == 0)):
-                            st.write(f"**Scientific Name:** {species.get('scientific_name', 'Unknown')}")
-                            if species.get('reasoning'):
-                                st.write(f"**Reasoning:** {species['reasoning']}")
-                            if species.get('description'):
-                                st.write(f"**Description:** {species['description']}")
-                            if species.get('health_concerns'):
-                                st.write(f"**Health Concerns:** {species['health_concerns']}")
-                            if species.get('common_locations'):
-                                st.write(f"**Common Locations:** {species['common_locations']}")
+                        species_name = species.get('species_name', 'Unknown')
+                        confidence = species.get('confidence', 0)
+                        
+                        # Different styling for primary vs secondary matches
+                        if i == 0:
+                            st.success(f"🎯 **Primary Identification:** {species_name}")
+                            st.metric("Confidence", f"{confidence}%")
+                        else:
+                            st.info(f"🔍 **Alternative Possibility:** {species_name} ({confidence}%)")
+                        
+                        # Extract genus and species for detailed lookup
+                        if ' ' in species_name:
+                            genus, species_part = species_name.split(' ', 1)
+                            detailed_info = phase_analyzer.mold_db.get_detailed_species_info(genus, species_part)
+                            
+                            if detailed_info:
+                                # Create expandable detailed information section
+                                with st.expander(f"📋 Detailed Information: {species_name}", expanded=(i == 0)):
+                                    # Genus & Species Section
+                                    st.markdown("### 🏷️ **Genus & Species Identification**")
+                                    col1, col2 = st.columns(2)
+                                    with col1:
+                                        st.write(f"**Genus:** {detailed_info['identification']['genus']}")
+                                        st.write(f"**Species:** {detailed_info['identification']['species']}")
+                                    with col2:
+                                        st.write(f"**Scientific Name:** {detailed_info['identification']['full_scientific_name']}")
+                                    
+                                    st.write(f"**Species Description:** {detailed_info['identification']['species_description']}")
+                                    
+                                    # Growth Locations Section
+                                    st.markdown("### 🏠 **Potential Areas of Growth in Your Home**")
+                                    st.write(f"**General Growth Areas:** {detailed_info['growth_locations']['indoor_growth']}")
+                                    st.write(f"**Specific Indoor Locations:** {detailed_info['growth_locations']['indoor_growth_specifics']}")
+                                    
+                                    # Health Information Section
+                                    st.markdown("### ⚕️ **Health Information**")
+                                    st.write(f"**Allergenic Potential:** {detailed_info['health_information']['allergenic_potential']}")
+                                    st.write(f"**Known/Suspected Toxins:** {detailed_info['health_information']['known_suspected_toxins']}")
+                                    st.write(f"**Health Effects Summary:** {detailed_info['health_information']['health_effects_summary']}")
+                                    
+                                    # Risk Level with color coding
+                                    risk_level = detailed_info['health_information']['overall_risk_level']
+                                    if risk_level == 'High':
+                                        st.error(f"**Risk Level:** {risk_level}")
+                                    elif risk_level == 'Medium':
+                                        st.warning(f"**Risk Level:** {risk_level}")
+                                    else:
+                                        st.info(f"**Risk Level:** {risk_level}")
+                                    
+                                    # Additional Notes Section
+                                    if detailed_info['additional_notes']:
+                                        st.markdown("### 📝 **Additional Notes**")
+                                        st.write(detailed_info['additional_notes'])
+                                    
+                                    # Visual characteristics from database
+                                    visual_chars = detailed_info.get('visual_characteristics', {})
+                                    if visual_chars:
+                                        st.markdown("### 👁️ **Visual Characteristics**")
+                                        if visual_chars.get('colors'):
+                                            st.write(f"**Typical Colors:** {', '.join(visual_chars['colors'])}")
+                                        if visual_chars.get('texture'):
+                                            st.write(f"**Texture:** {visual_chars['texture']}")
+                                        if visual_chars.get('growth_pattern'):
+                                            st.write(f"**Growth Pattern:** {visual_chars['growth_pattern']}")
+                            else:
+                                # Fallback for species without detailed database entry
+                                with st.expander(f"Basic Information: {species_name}", expanded=(i == 0)):
+                                    if species.get('reasoning'):
+                                        st.write(f"**Identification Reasoning:** {species['reasoning']}")
+                                    if species.get('health_effects'):
+                                        st.write(f"**Health Effects:** {species['health_effects']}")
+                                    if species.get('risk_level'):
+                                        st.write(f"**Risk Level:** {species['risk_level']}")
                 else:
                     st.warning("Unable to identify specific species from the image.")
                 
