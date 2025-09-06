@@ -383,6 +383,7 @@ def main():
                             species_part = None
                             
                         detailed_info = phase_analyzer.mold_db.get_detailed_species_info(genus, species_part)
+                        st.write(f"🔍 Database lookup for '{genus}': {'✅ Found' if detailed_info else '❌ Not found'}")  # Debug
                         
                         if detailed_info:
                             # Create expandable detailed information section
@@ -434,14 +435,36 @@ def main():
                                         if visual_chars.get('growth_pattern'):
                                             st.write(f"**Growth Pattern:** {visual_chars['growth_pattern']}")
                         else:
-                            # Fallback for species without detailed database entry
-                            with st.expander(f"Basic Information: {species_name}", expanded=(i == 0)):
-                                    if species.get('reasoning'):
-                                        st.write(f"**Identification Reasoning:** {species['reasoning']}")
-                                    if species.get('health_effects'):
-                                        st.write(f"**Health Effects:** {species['health_effects']}")
-                                    if species.get('risk_level'):
-                                        st.write(f"**Risk Level:** {species['risk_level']}")
+                            # Always show the requested sections even without database data
+                            st.warning(f"⚠️ Detailed database information not available for {genus}")
+                            with st.expander(f"📋 Available Information: {species_name}", expanded=(i == 0)):
+                                # Always show the requested sections
+                                st.markdown("### 🏷️ **Genus & Species Identification**")
+                                st.write(f"**Genus:** {genus}")
+                                st.write(f"**Species:** {species_part if species_part else 'Multiple species possible'}")
+                                st.write(f"**Scientific Name:** {species_name}")
+                                
+                                st.markdown("### 🏠 **Potential Areas of Growth in Your Home**")
+                                st.info("Detailed growth location information not available - consult a professional for specific guidance")
+                                
+                                st.markdown("### ⚕️ **Health Information**")
+                                st.write("**Allergenic Potential:** Information not available - consult a professional")
+                                st.write("**Known/Suspected Toxins:** Information not available - consult a professional") 
+                                st.write("**Health Effects Summary:** Information not available - consult a professional")
+                                
+                                if species.get('risk_level'):
+                                    if species['risk_level'] == 'High':
+                                        st.error(f"**Risk Level:** {species['risk_level']}")
+                                    elif species['risk_level'] == 'Medium':
+                                        st.warning(f"**Risk Level:** {species['risk_level']}")
+                                    else:
+                                        st.info(f"**Risk Level:** {species['risk_level']}")
+                                
+                                st.markdown("### 📝 **Additional Notes**")
+                                if species.get('reasoning'):
+                                    st.write(f"**Identification Reasoning:** {species['reasoning']}")
+                                else:
+                                    st.info("Additional species-specific notes not available")
                 else:
                     st.warning("Unable to identify specific species from the image.")
                 
