@@ -8,10 +8,118 @@ from utils import generate_report
 
 def main():
     st.set_page_config(
-        page_title="Mold Analysis Tool",
+        page_title="MoldSense Analysis Tool",
         page_icon="🔬",
         layout="wide"
     )
+    
+    # Custom CSS styling with MoldSense color palette
+    st.markdown("""
+    <style>
+    /* Color palette: #C6DE41 (lime green), #2D6E7E (teal), #153B44 (dark teal), #071C21 (very dark) */
+    
+    /* Main app styling */
+    .main .block-container {
+        padding-top: 2rem;
+    }
+    
+    /* Header styling */
+    h1 {
+        color: #153B44 !important;
+        font-weight: 600 !important;
+    }
+    
+    /* Subheaders */
+    h2, h3 {
+        color: #2D6E7E !important;
+        font-weight: 500 !important;
+    }
+    
+    /* Success messages (mold detected) */
+    .stAlert[data-baseweb="notification"] div[data-testid="stNotificationContentError"] {
+        background-color: #153B44 !important;
+        color: white !important;
+        border-left: 4px solid #C6DE41 !important;
+    }
+    
+    /* Success messages (no mold) */
+    .stAlert[data-baseweb="notification"] div[data-testid="stNotificationContentSuccess"] {
+        background-color: #2D6E7E !important;
+        color: white !important;
+        border-left: 4px solid #C6DE41 !important;
+    }
+    
+    /* Warning messages */
+    .stAlert[data-baseweb="notification"] div[data-testid="stNotificationContentWarning"] {
+        background-color: #C6DE41 !important;
+        color: #071C21 !important;
+        border-left: 4px solid #153B44 !important;
+    }
+    
+    /* Info messages */
+    .stAlert[data-baseweb="notification"] div[data-testid="stNotificationContentInfo"] {
+        background-color: #2D6E7E !important;
+        color: white !important;
+        border-left: 4px solid #C6DE41 !important;
+    }
+    
+    /* Button styling */
+    .stButton > button {
+        background-color: #C6DE41 !important;
+        color: #071C21 !important;
+        border: 2px solid #2D6E7E !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+    }
+    
+    .stButton > button:hover {
+        background-color: #2D6E7E !important;
+        color: white !important;
+        border: 2px solid #C6DE41 !important;
+    }
+    
+    /* Radio button styling */
+    .stRadio > div {
+        background-color: #f8f9fa;
+        border: 1px solid #2D6E7E;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+    
+    /* Sidebar styling */
+    .css-1d391kg {
+        background-color: #f8f9fa !important;
+        border-right: 3px solid #2D6E7E !important;
+    }
+    
+    /* Expandable sections */
+    .streamlit-expanderHeader {
+        background-color: #2D6E7E !important;
+        color: white !important;
+        border-radius: 6px !important;
+    }
+    
+    /* Metrics */
+    [data-testid="metric-container"] {
+        background-color: #f8f9fa;
+        border: 1px solid #2D6E7E;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+    
+    /* File uploader */
+    .stFileUploader > div {
+        border: 2px dashed #2D6E7E !important;
+        border-radius: 8px !important;
+        background-color: #f8f9fa !important;
+    }
+    
+    /* Progress bars */
+    .stProgress .st-bo {
+        background-color: #C6DE41 !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
     
     # Display logo and title
     col1, col2 = st.columns([1, 4])
