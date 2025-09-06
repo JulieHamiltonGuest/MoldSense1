@@ -379,9 +379,15 @@ def main():
                         # Extract genus and species for detailed lookup
                         if ' ' in species_name:
                             genus, species_part = species_name.split(' ', 1)
-                            detailed_info = phase_analyzer.mold_db.get_detailed_species_info(genus, species_part)
+                        else:
+                            genus = species_name
+                            species_part = None
                             
-                            if detailed_info:
+                        st.write(f"DEBUG: Looking up genus='{genus}', species='{species_part}'")  # Debug
+                        detailed_info = phase_analyzer.mold_db.get_detailed_species_info(genus, species_part)
+                        st.write(f"DEBUG: Got detailed_info: {bool(detailed_info)}")  # Debug
+                        
+                        if detailed_info:
                                 # Create expandable detailed information section
                                 with st.expander(f"📋 Detailed Information: {species_name}", expanded=(i == 0)):
                                     # Genus & Species Section
