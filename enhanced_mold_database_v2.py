@@ -249,6 +249,15 @@ class EnhancedMoldDatabaseV2:
         matches.sort(key=lambda x: x['score'], reverse=True)
         return matches[:5]
     
+    def get_species_info(self, genus: str) -> Dict[str, Any]:
+        """Get basic species info for compatibility"""
+        if genus not in self.mold_data:
+            return {}
+        return {
+            'risk_level': self.mold_data[genus]['overall_risk_level'],
+            'health_effects': 'Multiple species with varying effects'
+        }
+    
     def get_detailed_species_info(self, genus: str, species: str = None) -> Dict[str, Any]:
         """Get comprehensive species information for display"""
         species_info = self.get_species_details(genus, species)

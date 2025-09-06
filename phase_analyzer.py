@@ -323,8 +323,8 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
                     'species_name': species_key,
                     'confidence': ref_confidence,
                     'reasoning': f"Visual similarity to reference image: {', '.join(ref_match.get('matching_features', []))}",
-                    'risk_level': self.mold_db.get_species_info(species_key).get('risk_level', 'Unknown'),
-                    'health_effects': self.mold_db.get_species_info(species_key).get('health_effects', 'Unknown'),
+                    'risk_level': self.mold_db.get_species_details(species_key).get('overall_risk_level', 'Unknown'),
+                    'health_effects': 'See detailed species information',
                     'method': 'Reference Image Match',
                     'reference_match': ref_match.get('matching_features', [])
                 }
