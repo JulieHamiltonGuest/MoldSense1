@@ -388,16 +388,16 @@ def main():
                         st.write(f"DEBUG: Got detailed_info: {bool(detailed_info)}")  # Debug
                         
                         if detailed_info:
-                                # Create expandable detailed information section
-                                with st.expander(f"📋 Detailed Information: {species_name}", expanded=(i == 0)):
-                                    # Genus & Species Section
-                                    st.markdown("### 🏷️ **Genus & Species Identification**")
-                                    col1, col2 = st.columns(2)
-                                    with col1:
-                                        st.write(f"**Genus:** {detailed_info['identification']['genus']}")
-                                        st.write(f"**Species:** {detailed_info['identification']['species']}")
-                                    with col2:
-                                        st.write(f"**Scientific Name:** {detailed_info['identification']['full_scientific_name']}")
+                            # Create expandable detailed information section
+                            with st.expander(f"📋 Detailed Information: {species_name}", expanded=(i == 0)):
+                                # Genus & Species Section
+                                st.markdown("### 🏷️ **Genus & Species Identification**")
+                                col1, col2 = st.columns(2)
+                                with col1:
+                                    st.write(f"**Genus:** {detailed_info['identification']['genus']}")
+                                    st.write(f"**Species:** {detailed_info['identification']['species']}")
+                                with col2:
+                                    st.write(f"**Scientific Name:** {detailed_info['identification']['full_scientific_name']}")
                                     
                                     st.write(f"**Species Description:** {detailed_info['identification']['species_description']}")
                                     
@@ -436,9 +436,9 @@ def main():
                                             st.write(f"**Texture:** {visual_chars['texture']}")
                                         if visual_chars.get('growth_pattern'):
                                             st.write(f"**Growth Pattern:** {visual_chars['growth_pattern']}")
-                            else:
-                                # Fallback for species without detailed database entry
-                                with st.expander(f"Basic Information: {species_name}", expanded=(i == 0)):
+                        else:
+                            # Fallback for species without detailed database entry
+                            with st.expander(f"Basic Information: {species_name}", expanded=(i == 0)):
                                     if species.get('reasoning'):
                                         st.write(f"**Identification Reasoning:** {species['reasoning']}")
                                     if species.get('health_effects'):
