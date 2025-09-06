@@ -352,11 +352,14 @@ def main():
                 st.metric("AI Confidence", f"{results.get('confidence_percentage', 0)}%")
             
             # Enhanced Species Identification with Database Details
+            st.write(f"🔍 Mold detected: {results.get('mold_present', False)}")  # Temp debug
             if results.get('mold_present', False):
                 st.subheader("🧬 Species Identification")
                 
                 species_list = results.get('species_identification', [])
-                if species_list:
+                st.write(f"🧬 Found {len(species_list)} species matches")  # Temp debug
+                if species_list and len(species_list) > 0:
+                    st.write(f"📋 Species data: {species_list[0].get('species_name', 'Unknown')}")  # Temp debug
                     # Get the phase analyzer for detailed database info
                     from phase_analyzer import PhaseAnalyzer
                     phase_analyzer = PhaseAnalyzer()
