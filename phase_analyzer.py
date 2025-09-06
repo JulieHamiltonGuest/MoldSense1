@@ -59,8 +59,8 @@ class PhaseAnalyzer:
         
         Common household molds to consider:
         HIGH RISK: {', '.join(high_risk_species)} 
-        MEDIUM RISK: Penicillium, Cladosporium, Trichoderma, Curvularia, Ulocladium, Epicoccum
-        LOW RISK: Mucor, Rhizopus, Aureobasidium, Wallemia, Scopulariopsis
+        MEDIUM RISK: Penicillium, Cladosporium, Trichoderma, Curvularia, Ulocladium, Epicoccum, Wallemia
+        LOW RISK: Mucor, Rhizopus, Aureobasidium, Scopulariopsis
         
         Look for these specific characteristics:
         - Aspergillus: black/green/yellow powdery colonies
@@ -69,8 +69,10 @@ class PhaseAnalyzer:
         - Alternaria: dark brown/black woolly large spores
         - Cladosporium: dark green/brown velvety on surfaces
         - Chaetomium: gray/brown cottony on water-damaged materials
+        - Wallemia: brown/orange dry powdery, very small colonies
         
-        Be VERY sensitive to detection - if you see ANY organic growth, discoloration, or suspicious patterns, mark as mold detected.
+        CRITICAL INSTRUCTION: If you can identify ANY mold species or see ANY organic growth patterns, YOU MUST mark mold_detected as TRUE. 
+        It is impossible to identify a mold species without mold being present.
         
         Respond in JSON format:
         {{
@@ -331,21 +333,34 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
         species_matches = list(combined_species.values())
         species_matches.sort(key=lambda x: x['confidence'], reverse=True)
         
-        # Create unified result format
+        # Create unified result format with logical consistency
+        # If species are identified, mold MUST be present
+        species_identified = len(species_matches) > 0 and any(match['confidence'] > 30 for match in species_matches)
+        
         mold_detected = (
             results.get('phase1', {}).get('mold_present', False) or
             results.get('phase2', {}).get('mold_detected', False) or
-            results.get('phase3', {}).get('mold_presence', False)
+            results.get('phase3', {}).get('mold_presence', False) or
+            species_identified  # If we identified species, mold is definitely present
         )
         
         # Analyze health risk based on identified species
-        identified_genera = [match['genus'] for match in self.mold_db.identify_species_by_characteristics(
-            phase2_results.get('visual_features', {}).get('primary_colors', []),
-            phase2_results.get('visual_features', {}).get('texture_description', ''),
-            phase2_results.get('visual_features', {}).get('growth_pattern', '')
-        )[:3]]
+        identified_genera = []
+        for match in species_matches[:3]:
+            # Extract genus from species name
+            species_name = match.get('species_name', '')
+            if ' ' in species_name:
+                genus = species_name.split()[0]
+                identified_genera.append(genus)
         
         health_risk = self.mold_db.analyze_health_risk(identified_genera)
+        
+        # Determine overall risk level from the highest risk species identified
+        overall_risk = 'Low'
+        if species_matches:
+            highest_risk_match = max(species_matches, key=lambda x: 
+                {'High': 3, 'Medium': 2, 'Low': 1}.get(x.get('risk_level', 'Low'), 1))
+            overall_risk = highest_risk_match.get('risk_level', 'Low')
         
         unified_result = {
             'mold_present': mold_detected,
@@ -362,10 +377,11 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
                 'health_risk_assessment': health_risk
             },
             'health_risk_assessment': {
-                'risk_level': health_risk.get('overall_risk', results.get('phase3', {}).get('risk_level', 'Unknown')),
+                'risk_level': overall_risk if mold_detected else 'Low',
                 'concerns': results.get('phase3', {}).get('health_concerns', 'No specific concerns'),
                 'allergenic_concerns': health_risk.get('allergenic_concerns', []),
-                'toxic_concerns': health_risk.get('toxic_concerns', [])
+                'toxic_concerns': health_risk.get('toxic_concerns', []),
+                'database_risk_info': [f"{match['species_name']}: {match.get('risk_level', 'Unknown')} risk" for match in species_matches[:3]]
             },
             'recommendations': {
                 'immediate': results.get('phase1', {}).get('next_steps', [])[:3],

@@ -199,7 +199,7 @@ class EnhancedMoldDatabase:
                     'growth_pattern': 'xerophilic, tiny colonies',
                     'size': 'very small colonies'
                 },
-                'risk_level': 'Low'
+                'risk_level': 'Medium'  # Corrected from Low to Medium per CSV data
             },
             'Epicoccum': {
                 'species': ['nigrum'],
