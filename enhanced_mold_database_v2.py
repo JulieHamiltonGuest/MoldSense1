@@ -236,6 +236,7 @@ class EnhancedMoldDatabaseV2:
                 matches.append({
                     'genus': genus,
                     'species': primary_species['name'],
+                    'species_name': f"{genus} {primary_species['name']}",
                     'full_name': f"{genus} {primary_species['name']}",
                     'confidence': confidence,
                     'score': score,
@@ -260,30 +261,45 @@ class EnhancedMoldDatabaseV2:
     
     def get_detailed_species_info(self, genus: str, species: str = None) -> Dict[str, Any]:
         """Get comprehensive species information for display"""
-        species_info = self.get_species_details(genus, species)
+        if genus not in self.mold_data:
+            return {}
+            
+        genus_data = self.mold_data[genus]
         
+        # Find the specific species or use the first one
+        species_info = None
+        if species:
+            for sp in genus_data['species']:
+                if sp['name'].lower() == species.lower():
+                    species_info = sp
+                    break
+        
+        if not species_info and genus_data['species']:
+            species_info = genus_data['species'][0]  # Use first species as default
+            
         if not species_info:
             return {}
         
-        # Format for display
+        # Format for comprehensive display using your spreadsheet data
         return {
             'identification': {
                 'genus': genus,
-                'species': species or 'multiple species',
-                'full_scientific_name': f"{genus} {species}" if species else genus,
-                'common_description': species_info.get('description', 'No description available')
+                'species': species_info['name'],
+                'full_scientific_name': f"{genus} {species_info['name']}",
+                'species_description': species_info.get('description', 'No description available')
             },
             'growth_locations': {
-                'general': species_info.get('indoor_growth', 'Unknown growth patterns'),
-                'specific_areas': species_info.get('indoor_growth_specifics', 'No specific location data')
+                'indoor_growth': species_info.get('indoor_growth', 'Unknown growth patterns'),
+                'indoor_growth_specifics': species_info.get('indoor_growth_specifics', 'No specific location data available')
             },
             'health_information': {
-                'allergenic_potential': species_info.get('allergenic_potential', 'Unknown'),
-                'known_toxins': species_info.get('toxins', 'No toxin information available'),
-                'health_effects': species_info.get('health_effects', 'No health effect information'),
-                'overall_risk_level': species_info.get('overall_risk_level', 'Unknown')
+                'allergenic_potential': species_info.get('allergenic_potential', 'Unknown allergenic potential'),
+                'known_suspected_toxins': species_info.get('toxins', 'No toxin information available'),
+                'health_effects_summary': species_info.get('health_effects', 'No health effect information available'),
+                'overall_risk_level': genus_data.get('overall_risk_level', 'Unknown')
             },
-            'additional_notes': species_info.get('notes', 'No additional notes available')
+            'additional_notes': species_info.get('notes', 'No additional notes available'),
+            'visual_characteristics': genus_data.get('visual_characteristics', {})
         }
     
     def analyze_health_risk(self, identified_species: List[str]) -> Dict[str, Any]:

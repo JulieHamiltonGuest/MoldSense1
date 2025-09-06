@@ -362,7 +362,7 @@ def main():
                     phase_analyzer = PhaseAnalyzer()
                     
                     for i, species in enumerate(species_list[:3]):  # Top 3
-                        species_name = species.get('species_name', 'Unknown')
+                        species_name = species.get('species_name', species.get('full_name', 'Unknown'))
                         confidence = species.get('confidence', 0)
                         
                         # Different styling for primary vs secondary matches
