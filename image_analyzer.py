@@ -115,7 +115,7 @@ Focus on visual characteristics like color, texture, growth patterns, and colony
             
             # Add context if provided
             if context:
-                user_prompt += f"\n\nAdditional context: {context}"
+                user_prompt += f"\n\nAdditional context: {str(context)}"
 
             response = self.openai_client.chat.completions.create(
                 model=self.model,
@@ -141,7 +141,11 @@ Focus on visual characteristics like color, texture, growth patterns, and colony
             )
             
             # Parse the JSON response
-            analysis_result = json.loads(response.choices[0].message.content)
+            content = response.choices[0].message.content
+            if content:
+                analysis_result = json.loads(content)
+            else:
+                raise Exception("Empty response from OpenAI")
             
             # Enhance with database information
             enhanced_result = self._enhance_with_database_info(analysis_result)

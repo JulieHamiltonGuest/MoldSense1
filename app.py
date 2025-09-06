@@ -3,6 +3,7 @@ import pandas as pd
 from datetime import datetime
 import io
 from mold_analyzer import MoldAnalyzer
+from image_analyzer import ImageMoldAnalyzer
 from utils import generate_report
 
 def main():
@@ -13,157 +14,414 @@ def main():
     )
     
     st.title("🔬 Mold Analysis Tool")
-    st.markdown("*Professional mold identification and recommendation system for homeowners*")
+    st.markdown("*Professional mold identification system for DIY growth kit samples*")
+    
+    # Analysis mode selection
+    analysis_mode = st.radio(
+        "Choose Analysis Method:",
+        ["📷 Image Analysis (DIY Kit Photos)", "📝 Text Description"],
+        horizontal=True
+    )
+    
+    st.markdown("---")
     
     # Initialize session state
     if 'analysis_complete' not in st.session_state:
         st.session_state.analysis_complete = False
     if 'analysis_results' not in st.session_state:
         st.session_state.analysis_results = None
+    if 'analysis_mode' not in st.session_state:
+        st.session_state.analysis_mode = None
+    if 'uploaded_image' not in st.session_state:
+        st.session_state.uploaded_image = None
     
     # Sidebar with information
     with st.sidebar:
         st.header("About This Tool")
         st.markdown("""
-        This tool helps analyze mold samples through a systematic 4-step process:
+        This tool analyzes mold samples from your DIY growth kits using two methods:
         
-        1. **Presence Detection** - Determines if mold is likely present
-        2. **Species Identification** - Identifies potential mold types
-        3. **Homeowner Explanation** - Provides easy-to-understand information
-        4. **Recommendations** - Suggests appropriate next steps
+        **📷 Image Analysis:**
+        - Upload high-quality photos of cultured mold samples
+        - AI-powered visual identification
+        - Advanced species recognition
+        
+        **📝 Text Description:**
+        - Describe mold characteristics in detail
+        - Traditional keyword-based analysis
+        - Suitable for initial observations
         
         **Important Disclaimer:**
         This tool provides preliminary analysis only. For definitive identification and health assessments, consult a professional mycologist or certified mold inspector.
         """)
         
-        st.header("Sample Description Tips")
-        st.markdown("""
-        Include details about:
-        - **Color** (black, green, white, gray, etc.)
-        - **Texture** (fuzzy, slimy, powdery, etc.)
-        - **Location** (bathroom, basement, wall, etc.)
-        - **Size** and spread pattern
-        - **Odor** (musty, sweet, etc.)
-        - **Growth conditions** (damp, dry, etc.)
-        """)
+        if analysis_mode == "📷 Image Analysis (DIY Kit Photos)":
+            st.header("Photo Guidelines")
+            st.markdown("""
+            For best results:
+            - **Good lighting** - Use natural light or bright LED
+            - **Clear focus** - Ensure mold colonies are sharp
+            - **Close-up view** - Fill frame with mold sample
+            - **High resolution** - At least 1024x1024 pixels
+            - **Multiple angles** - Upload 2-3 different views if possible
+            - **Clean background** - Remove distracting elements
+            """)
+        else:
+            st.header("Description Tips")
+            st.markdown("""
+            Include details about:
+            - **Color** (black, green, white, gray, etc.)
+            - **Texture** (fuzzy, slimy, powdery, etc.)
+            - **Location** (bathroom, basement, wall, etc.)
+            - **Size** and spread pattern
+            - **Odor** (musty, sweet, etc.)
+            - **Growth conditions** (damp, dry, etc.)
+            """)
     
     # Main content area
     col1, col2 = st.columns([2, 1])
     
     with col1:
-        st.header("Sample Description")
+        if analysis_mode == "📷 Image Analysis (DIY Kit Photos)":
+            st.header("📷 Upload Mold Sample Photos")
+            
+            # Image upload form
+            with st.form("image_analysis_form"):
+                uploaded_files = st.file_uploader(
+                    "Upload high-quality photos of your cultured mold samples:",
+                    type=['jpg', 'jpeg', 'png'],
+                    accept_multiple_files=True,
+                    help="For best results, upload clear, well-lit photos showing mold colonies in detail."
+                )
+                
+                # Additional context for image analysis
+                st.subheader("Sample Context (Optional)")
+                
+                col_a, col_b = st.columns(2)
+                with col_a:
+                    growth_kit_type = st.selectbox(
+                        "DIY Kit Type:",
+                        ["", "Petri Dish", "Swab Kit", "Air Sample Kit", "Tape Kit", "Other"]
+                    )
+                    
+                    incubation_time = st.selectbox(
+                        "Incubation Time:",
+                        ["", "1-2 days", "3-5 days", "1 week", "2+ weeks"]
+                    )
+                
+                with col_b:
+                    sample_location = st.selectbox(
+                        "Sample Origin:",
+                        ["", "Bathroom", "Kitchen", "Basement", "Attic", "Bedroom", "Living Room", "Exterior", "HVAC System", "Other"]
+                    )
+                    
+                    health_symptoms = st.checkbox("Health symptoms noticed in household?")
+                
+                submitted = st.form_submit_button("🔬 Analyze Images", type="primary")
+                
+                if submitted:
+                    if not uploaded_files:
+                        st.error("Please upload at least one image before analyzing.")
+                    else:
+                        # Perform image analysis
+                        with st.spinner("Analyzing mold sample images..."):
+                            try:
+                                image_analyzer = ImageMoldAnalyzer()
+                                
+                                # Process first uploaded image (can be extended for multiple images)
+                                main_image = uploaded_files[0]
+                                
+                                # Preprocess image
+                                image_base64, image_info = image_analyzer.preprocess_image(main_image)
+                                
+                                # Create context
+                                image_context = {
+                                    'growth_kit_type': growth_kit_type,
+                                    'incubation_time': incubation_time,
+                                    'sample_location': sample_location,
+                                    'health_symptoms': health_symptoms,
+                                    'num_images': len(uploaded_files)
+                                }
+                                
+                                # Analyze image
+                                results = image_analyzer.analyze_mold_image(image_base64, image_context)
+                                
+                                # Store results and image info
+                                st.session_state.analysis_results = results
+                                st.session_state.analysis_complete = True
+                                st.session_state.analysis_mode = "image"
+                                st.session_state.uploaded_image = main_image
+                                st.session_state.image_info = image_info
+                                
+                            except Exception as e:
+                                st.error(f"Error analyzing image: {str(e)}")
+                                st.session_state.analysis_complete = False
+                        
+                        if st.session_state.analysis_complete:
+                            st.success("🎉 Image analysis complete! See results below.")
+                            st.rerun()
         
-        # Input form
-        with st.form("mold_analysis_form"):
-            sample_description = st.text_area(
-                "Describe the suspected mold sample in detail:",
-                height=200,
-                placeholder="Example: I found black, fuzzy growth on the bathroom wall near the shower. It covers about 6 square inches and has a musty smell. The area stays damp most of the time...",
-                help="The more detailed your description, the more accurate the analysis will be."
-            )
+        else:  # Text Description Mode
+            st.header("📝 Sample Description")
             
-            # Additional context fields
-            st.subheader("Additional Information (Optional)")
-            
-            col_a, col_b = st.columns(2)
-            with col_a:
-                location_type = st.selectbox(
-                    "Primary Location:",
-                    ["", "Bathroom", "Kitchen", "Basement", "Attic", "Bedroom", "Living Room", "Exterior", "Other"]
+            # Text input form
+            with st.form("text_analysis_form"):
+                sample_description = st.text_area(
+                    "Describe the suspected mold sample in detail:",
+                    height=200,
+                    placeholder="Example: I found black, fuzzy growth on the bathroom wall near the shower. It covers about 6 square inches and has a musty smell. The area stays damp most of the time...",
+                    help="The more detailed your description, the more accurate the analysis will be."
                 )
                 
-                moisture_level = st.selectbox(
-                    "Moisture Level:",
-                    ["", "Very Dry", "Slightly Damp", "Moderately Wet", "Very Wet", "Standing Water"]
-                )
-            
-            with col_b:
-                time_noticed = st.selectbox(
-                    "When First Noticed:",
-                    ["", "Today", "This Week", "This Month", "Several Months Ago", "Over a Year Ago"]
-                )
+                # Additional context fields
+                st.subheader("Additional Information (Optional)")
                 
-                health_concerns = st.checkbox("Any health symptoms noticed?")
-            
-            submitted = st.form_submit_button("Analyze Sample", type="primary")
-            
-            if submitted:
-                if not sample_description.strip():
-                    st.error("Please provide a description of the sample before analyzing.")
-                elif len(sample_description.strip()) < 20:
-                    st.error("Please provide a more detailed description (at least 20 characters).")
-                else:
-                    # Perform analysis
-                    with st.spinner("Analyzing sample description..."):
-                        analyzer = MoldAnalyzer()
-                        
-                        # Combine all information
-                        full_context = {
-                            'description': sample_description,
-                            'location_type': location_type,
-                            'moisture_level': moisture_level,
-                            'time_noticed': time_noticed,
-                            'health_concerns': health_concerns
-                        }
-                        
-                        results = analyzer.analyze_sample(full_context)
-                        st.session_state.analysis_results = results
-                        st.session_state.analysis_complete = True
-                        
-                    st.success("Analysis complete! See results below.")
-                    st.rerun()
+                col_a, col_b = st.columns(2)
+                with col_a:
+                    location_type = st.selectbox(
+                        "Primary Location:",
+                        ["", "Bathroom", "Kitchen", "Basement", "Attic", "Bedroom", "Living Room", "Exterior", "Other"]
+                    )
+                    
+                    moisture_level = st.selectbox(
+                        "Moisture Level:",
+                        ["", "Very Dry", "Slightly Damp", "Moderately Wet", "Very Wet", "Standing Water"]
+                    )
+                
+                with col_b:
+                    time_noticed = st.selectbox(
+                        "When First Noticed:",
+                        ["", "Today", "This Week", "This Month", "Several Months Ago", "Over a Year Ago"]
+                    )
+                    
+                    health_concerns = st.checkbox("Any health symptoms noticed?")
+                
+                submitted = st.form_submit_button("🔬 Analyze Description", type="primary")
+                
+                if submitted:
+                    if not sample_description.strip():
+                        st.error("Please provide a description of the sample before analyzing.")
+                    elif len(sample_description.strip()) < 20:
+                        st.error("Please provide a more detailed description (at least 20 characters).")
+                    else:
+                        # Perform text analysis
+                        with st.spinner("Analyzing sample description..."):
+                            analyzer = MoldAnalyzer()
+                            
+                            # Combine all information
+                            full_context = {
+                                'description': sample_description,
+                                'location_type': location_type,
+                                'moisture_level': moisture_level,
+                                'time_noticed': time_noticed,
+                                'health_concerns': health_concerns
+                            }
+                            
+                            results = analyzer.analyze_sample(full_context)
+                            st.session_state.analysis_results = results
+                            st.session_state.analysis_complete = True
+                            st.session_state.analysis_mode = "text"
+                            st.session_state.sample_description = sample_description
+                            
+                        st.success("🎉 Analysis complete! See results below.")
+                        st.rerun()
     
     with col2:
         if st.session_state.analysis_complete and st.session_state.analysis_results:
-            st.header("Quick Summary")
             results = st.session_state.analysis_results
+            mode = st.session_state.get('analysis_mode', 'text')
             
-            # Mold presence indicator
-            if results['step1']['mold_present']:
-                st.error("🚨 **Mold Likely Present**")
-            else:
-                st.success("✅ **No Mold Detected**")
-            
-            # Confidence level
-            confidence = results['step1']['confidence']
-            st.metric("Confidence Level", f"{confidence}%")
-            
-            # Risk level
-            if 'risk_level' in results['step4']:
-                risk = results['step4']['risk_level']
+            if mode == 'image':
+                st.header("🔍 Image Analysis Summary")
+                
+                # Display uploaded image thumbnail
+                if st.session_state.get('uploaded_image'):
+                    st.image(st.session_state.uploaded_image, caption="Analyzed Image", width=250)
+                
+                # Mold presence indicator for image analysis
+                if results.get('mold_present', False):
+                    st.error("🚨 **Mold Detected**")
+                else:
+                    st.success("✅ **No Mold Detected**")
+                
+                # Confidence level
+                confidence = results.get('confidence_percentage', 0)
+                st.metric("AI Confidence", f"{confidence}%")
+                
+                # Risk level from health assessment
+                health_risk = results.get('health_risk_assessment', {})
+                risk = health_risk.get('risk_level', 'Unknown')
                 if risk == "High":
                     st.error(f"🔴 Risk Level: {risk}")
                 elif risk == "Medium":
                     st.warning(f"🟡 Risk Level: {risk}")
                 else:
                     st.info(f"🟢 Risk Level: {risk}")
+                    
+                # Top identified species
+                species_list = results.get('species_identification', [])
+                if species_list:
+                    top_species = species_list[0]
+                    st.write(f"**Most Likely:** {top_species.get('species_name', 'Unknown')}")
+                    st.write(f"**Confidence:** {top_species.get('confidence', 0)}%")
+                    
+            else:  # Text analysis mode
+                st.header("📊 Analysis Summary")
+                
+                # Mold presence indicator
+                if results['step1']['mold_present']:
+                    st.error("🚨 **Mold Likely Present**")
+                else:
+                    st.success("✅ **No Mold Detected**")
+                
+                # Confidence level
+                confidence = results['step1']['confidence']
+                st.metric("Confidence Level", f"{confidence}%")
+                
+                # Risk level
+                if 'risk_level' in results['step4']:
+                    risk = results['step4']['risk_level']
+                    if risk == "High":
+                        st.error(f"🔴 Risk Level: {risk}")
+                    elif risk == "Medium":
+                        st.warning(f"🟡 Risk Level: {risk}")
+                    else:
+                        st.info(f"🟢 Risk Level: {risk}")
     
     # Display detailed results
     if st.session_state.analysis_complete and st.session_state.analysis_results:
         st.markdown("---")
-        st.header("Detailed Analysis Results")
-        
         results = st.session_state.analysis_results
+        mode = st.session_state.get('analysis_mode', 'text')
         
-        # Step 1: Mold Presence
-        st.subheader("Step 1: Mold Presence Detection")
-        col1, col2 = st.columns([3, 1])
-        
-        with col1:
-            if results['step1']['mold_present']:
-                st.error("**Mold is likely present** based on the description provided.")
-            else:
-                st.success("**No clear indicators of mold** found in the description.")
+        if mode == 'image':
+            st.header("📷 Detailed Image Analysis Results")
             
-            st.write(f"**Analysis:** {results['step1']['reasoning']}")
+            # Image Information
+            if st.session_state.get('image_info'):
+                image_info = st.session_state.image_info
+                st.subheader("📊 Image Information")
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    st.metric("Resolution", f"{image_info.get('width', 0)} x {image_info.get('height', 0)}")
+                with col2:
+                    st.metric("File Size", f"{image_info.get('size_mb', 0):.2f} MB")
+                with col3:
+                    st.metric("Format", image_info.get('format', 'Unknown'))
             
-            if results['step1']['detected_keywords']:
-                st.write("**Key indicators found:**")
-                for keyword in results['step1']['detected_keywords']:
-                    st.write(f"• {keyword}")
+            # Mold Detection Results
+            st.subheader("🔍 Mold Detection")
+            col1, col2 = st.columns([3, 1])
+            
+            with col1:
+                if results.get('mold_present', False):
+                    st.error("**Mold detected** in the uploaded image.")
+                else:
+                    st.success("**No mold detected** in the uploaded image.")
+                
+                # Detailed analysis
+                if results.get('detailed_analysis'):
+                    st.write("**Visual Observation:**")
+                    st.write(results['detailed_analysis'])
+                
+                # Visual characteristics
+                visual_chars = results.get('visual_characteristics', {})
+                if visual_chars:
+                    st.write("**Visual Characteristics:**")
+                    if visual_chars.get('primary_colors'):
+                        st.write(f"• **Colors:** {', '.join(visual_chars['primary_colors'])}")
+                    if visual_chars.get('texture_description'):
+                        st.write(f"• **Texture:** {visual_chars['texture_description']}")
+                    if visual_chars.get('growth_pattern'):
+                        st.write(f"• **Growth Pattern:** {visual_chars['growth_pattern']}")
+                    if visual_chars.get('colony_size'):
+                        st.write(f"• **Colony Size:** {visual_chars['colony_size']}")
+                    if visual_chars.get('colony_shape'):
+                        st.write(f"• **Colony Shape:** {visual_chars['colony_shape']}")
+            
+            with col2:
+                st.metric("AI Confidence", f"{results.get('confidence_percentage', 0)}%")
+            
+            # Species Identification for Images
+            if results.get('mold_present', False):
+                st.subheader("🧬 Species Identification")
+                
+                species_list = results.get('species_identification', [])
+                if species_list:
+                    for i, species in enumerate(species_list[:3]):  # Top 3
+                        with st.expander(f"{species.get('species_name', 'Unknown')} (Confidence: {species.get('confidence', 0)}%)", 
+                                       expanded=(i == 0)):
+                            st.write(f"**Scientific Name:** {species.get('scientific_name', 'Unknown')}")
+                            if species.get('reasoning'):
+                                st.write(f"**Reasoning:** {species['reasoning']}")
+                            if species.get('description'):
+                                st.write(f"**Description:** {species['description']}")
+                            if species.get('health_concerns'):
+                                st.write(f"**Health Concerns:** {species['health_concerns']}")
+                            if species.get('common_locations'):
+                                st.write(f"**Common Locations:** {species['common_locations']}")
+                else:
+                    st.warning("Unable to identify specific species from the image.")
+                
+                # Health Risk Assessment
+                health_risk = results.get('health_risk_assessment', {})
+                if health_risk:
+                    st.subheader("⚕️ Health Risk Assessment")
+                    
+                    risk_level = health_risk.get('risk_level', 'Unknown')
+                    if risk_level == "High":
+                        st.error(f"**Risk Level: {risk_level}**")
+                    elif risk_level == "Medium":
+                        st.warning(f"**Risk Level: {risk_level}**")
+                    else:
+                        st.info(f"**Risk Level: {risk_level}**")
+                    
+                    if health_risk.get('concerns'):
+                        st.write(f"**Concerns:** {health_risk['concerns']}")
+                
+                # Recommendations for Images
+                recommendations = results.get('recommendations', {})
+                if recommendations:
+                    st.subheader("💡 Recommendations")
+                    
+                    immediate = recommendations.get('immediate', [])
+                    if immediate:
+                        st.error("**Immediate Actions:**")
+                        for action in immediate:
+                            st.write(f"🚨 {action}")
+                    
+                    safety = recommendations.get('safety_precautions', [])
+                    if safety:
+                        st.warning("**Safety Precautions:**")
+                        for precaution in safety:
+                            st.write(f"🛡️ {precaution}")
+                    
+                    if recommendations.get('professional_testing'):
+                        st.error("**🔬 Professional Testing Recommended**")
+                        st.write("Professional testing is recommended for accurate species confirmation and health assessment.")
         
-        with col2:
-            st.metric("Confidence", f"{results['step1']['confidence']}%")
+        else:  # Text analysis mode
+            st.header("📝 Detailed Text Analysis Results")
+            
+            # Step 1: Mold Presence
+            st.subheader("Step 1: Mold Presence Detection")
+            col1, col2 = st.columns([3, 1])
+            
+            with col1:
+                if results['step1']['mold_present']:
+                    st.error("**Mold is likely present** based on the description provided.")
+                else:
+                    st.success("**No clear indicators of mold** found in the description.")
+                
+                st.write(f"**Analysis:** {results['step1']['reasoning']}")
+                
+                if results['step1']['detected_keywords']:
+                    st.write("**Key indicators found:**")
+                    for keyword in results['step1']['detected_keywords']:
+                        st.write(f"• {keyword}")
+            
+            with col2:
+                st.metric("Confidence", f"{results['step1']['confidence']}%")
         
         # Only continue if mold is present
         if results['step1']['mold_present']:
