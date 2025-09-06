@@ -424,12 +424,19 @@ def main():
             with col2:
                 st.metric("Confidence", f"{results['step1']['confidence']}%")
         
-        # Only continue if mold is present
-        if results['step1']['mold_present']:
+        # Only continue if mold is present (handle both text and image analysis formats)
+        mold_detected = False
+        if mode == 'image':
+            mold_detected = results.get('mold_present', False)
+        else:
+            mold_detected = results.get('step1', {}).get('mold_present', False)
+            
+        if mold_detected:
             # Step 2: Species Identification
             st.subheader("Step 2: Species Identification")
             
-            if results['step2']['identified_species']:
+            # Handle different result formats
+            if mode == 'text' and results.get('step2', {}).get('identified_species'):
                 for i, species in enumerate(results['step2']['identified_species'][:3]):  # Top 3
                     with st.expander(f"{species['name']} (Confidence: {species['confidence']}%)", 
                                    expanded=(i == 0)):
@@ -438,54 +445,56 @@ def main():
                         st.write(f"**Common Locations:** {species['common_locations']}")
                         st.write(f"**Health Concerns:** {species['health_concerns']}")
                         st.write(f"**Typical Appearance:** {species['appearance']}")
-            else:
+            elif mode == 'text':
                 st.warning("Unable to identify specific species based on the provided description.")
             
-            # Step 3: Homeowner Explanation
-            st.subheader("Step 3: What This Means for You")
-            
-            explanation_container = st.container()
-            with explanation_container:
-                st.info(results['step3']['explanation'])
+            # Text analysis specific sections
+            if mode == 'text':
+                # Step 3: Homeowner Explanation
+                st.subheader("Step 3: What This Means for You")
                 
-                if results['step3']['health_implications']:
-                    st.warning("**Health Considerations:**")
-                    st.write(results['step3']['health_implications'])
+                explanation_container = st.container()
+                with explanation_container:
+                    st.info(results['step3']['explanation'])
+                    
+                    if results['step3']['health_implications']:
+                        st.warning("**Health Considerations:**")
+                        st.write(results['step3']['health_implications'])
+                    
+                    if results['step3']['urgency_level'] == "High":
+                        st.error("**⚠️ This situation requires immediate attention.**")
+                    elif results['step3']['urgency_level'] == "Medium":
+                        st.warning("**⚡ This situation should be addressed soon.**")
+                    else:
+                        st.info("**📅 This can be addressed at your convenience.**")
                 
-                if results['step3']['urgency_level'] == "High":
-                    st.error("**⚠️ This situation requires immediate attention.**")
-                elif results['step3']['urgency_level'] == "Medium":
-                    st.warning("**⚡ This situation should be addressed soon.**")
-                else:
-                    st.info("**📅 This can be addressed at your convenience.**")
-            
-            # Step 4: Recommendations
-            st.subheader("Step 4: Recommended Next Steps")
-            
-            recommendations = results['step4']['recommendations']
-            
-            # Immediate actions
-            if recommendations['immediate']:
-                st.error("**Immediate Actions Required:**")
-                for action in recommendations['immediate']:
-                    st.write(f"🚨 {action}")
-            
-            # Short-term actions
-            if recommendations['short_term']:
-                st.warning("**Short-term Actions (1-2 weeks):**")
-                for action in recommendations['short_term']:
-                    st.write(f"⚡ {action}")
-            
-            # Long-term actions
-            if recommendations['long_term']:
-                st.info("**Long-term Prevention:**")
-                for action in recommendations['long_term']:
-                    st.write(f"🛡️ {action}")
-            
-            # Professional testing recommendation
-            if results['step4']['professional_testing_recommended']:
-                st.error("**🔬 Professional Testing Recommended**")
-                st.write(results['step4']['testing_rationale'])
+                # Step 4: Recommendations
+                st.subheader("Step 4: Recommended Next Steps")
+                
+                recommendations = results['step4']['recommendations']
+                
+                # Immediate actions
+                if recommendations['immediate']:
+                    st.error("**Immediate Actions Required:**")
+                    for action in recommendations['immediate']:
+                        st.write(f"🚨 {action}")
+                
+                # Short-term actions
+                if recommendations['short_term']:
+                    st.warning("**Short-term Actions (1-2 weeks):**")
+                    for action in recommendations['short_term']:
+                        st.write(f"⚡ {action}")
+                
+                # Long-term actions
+                if recommendations['long_term']:
+                    st.info("**Long-term Prevention:**")
+                    for action in recommendations['long_term']:
+                        st.write(f"🛡️ {action}")
+                
+                # Professional testing recommendation
+                if results['step4']['professional_testing_recommended']:
+                    st.error("**🔬 Professional Testing Recommended**")
+                    st.write(results['step4']['testing_rationale'])
         
         # Export functionality
         st.markdown("---")
