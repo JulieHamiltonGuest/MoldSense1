@@ -1,6 +1,12 @@
 # Overview
 
-The Mold Analysis Tool is a Streamlit-based web application designed to help homeowners identify potential mold species through a systematic 4-step analysis process. The application analyzes user-provided descriptions of mold samples and provides preliminary identification, health implications, and actionable recommendations. It emphasizes that professional consultation is required for definitive identification and health assessments.
+The Mold Analysis Tool is a comprehensive Streamlit-based web application designed to identify mold species from DIY growth kit samples using both image analysis and text descriptions. The application provides two analysis modes:
+
+1. **Image Analysis Mode**: Advanced AI-powered visual identification of mold samples using OpenAI's vision capabilities, specifically designed for high-quality photos of cultured mold samples from DIY growth kits.
+
+2. **Text Description Mode**: Traditional keyword-based analysis using detailed user descriptions of mold characteristics and growth patterns.
+
+The application provides preliminary identification, health risk assessment, and actionable recommendations while emphasizing that professional consultation is required for definitive identification and health assessments.
 
 # User Preferences
 
@@ -16,10 +22,18 @@ The application uses Streamlit as the primary web framework, providing a clean a
 - Integration with the core analysis engine
 
 ## Core Analysis Engine
-The system implements a modular analysis architecture through the `MoldAnalyzer` class:
+The system implements a dual-mode analysis architecture:
+
+### Text Analysis Engine (`MoldAnalyzer` class):
 - **Keyword-based Pattern Matching**: Uses predefined dictionaries to identify mold indicators based on color, texture, smell, growth patterns, and moisture conditions
 - **Species-specific Identification**: Maps detected characteristics to known mold species using weighted keyword matching
 - **4-Step Analysis Process**: Systematically processes samples through presence detection, species identification, explanation generation, and recommendation formulation
+
+### Image Analysis Engine (`ImageMoldAnalyzer` class):
+- **AI-Powered Visual Recognition**: Utilizes OpenAI's latest vision model (GPT-5) for advanced image analysis
+- **Visual Characteristic Extraction**: Analyzes color, texture, growth patterns, colony morphology, and size from high-resolution images
+- **Species Identification**: Matches visual characteristics against comprehensive mold species database
+- **Image Preprocessing**: Automatic image optimization, resizing, and format conversion for optimal AI analysis
 
 ## Data Management
 The application uses a structured in-memory database approach via the `MoldDatabase` class:
