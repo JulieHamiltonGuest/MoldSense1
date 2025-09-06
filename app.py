@@ -13,8 +13,13 @@ def main():
         layout="wide"
     )
     
-    st.title("🔬 Mold Analysis Tool")
-    st.markdown("*Professional mold identification system for DIY growth kit samples*")
+    # Display logo and title
+    col1, col2 = st.columns([1, 4])
+    with col1:
+        st.image("attached_assets/moldsense-logo_1757198731954.jpg", width=150)
+    with col2:
+        st.title("MoldSense Analysis Tool")
+        st.markdown("*Professional mold identification system for DIY growth kit samples*")
     
     # Analysis mode selection
     analysis_mode = st.radio(
