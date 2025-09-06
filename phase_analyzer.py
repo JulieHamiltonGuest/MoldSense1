@@ -1,0 +1,282 @@
+import os
+import json
+from openai import OpenAI
+from datetime import datetime
+from typing import Dict, Any
+
+class PhaseAnalyzer:
+    def __init__(self):
+        self.openai_client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+        # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
+        # do not change this unless explicitly requested by the user
+        self.model = "gpt-5"
+    
+    def phase_one_microbiologist(self, user_input: str) -> Dict[str, Any]:
+        """Phase 1: Microbiologist analysis"""
+        prompt = f"""
+        You are a microbiologist specializing in mold. Analyze this description of a sample:
+        {user_input}
+
+        Step 1: Determine if mold is present (Yes/No).
+        Step 2: If yes, identify the likely type/species.
+        Step 3: Provide an easy-to-understand explanation for a homeowner.
+        Step 4: Suggest next steps (cleaning, professional testing, sending to lab).
+        
+        Respond in JSON format:
+        {{
+            "mold_present": true/false,
+            "likely_species": "species name",
+            "homeowner_explanation": "simple explanation",
+            "next_steps": ["step1", "step2"],
+            "confidence": 85
+        }}
+        """
+        
+        try:
+            response = self.openai_client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                response_format={"type": "json_object"},
+                temperature=0.1
+            )
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            return {"error": f"Phase 1 error: {str(e)}", "mold_present": False}
+    
+    def phase_two_visual_expert(self, image_base64: str) -> Dict[str, Any]:
+        """Phase 2: Environmental mold expert visual analysis"""
+        prompt = """
+        You are an environmental mold expert. A user uploaded a photo of suspected mold. 
+        Analyze the visual features: color, growth pattern, surface type. 
+        Determine if it appears consistent with mold growth, and explain in simple terms. 
+        Provide clear next steps for the user.
+        
+        Look carefully for:
+        - Dark, green, black, or white fuzzy growths
+        - Circular or irregular colonies
+        - Discolored patches
+        - Organic growth patterns
+        
+        Respond in JSON format:
+        {
+            "mold_detected": true/false,
+            "visual_features": {
+                "colors": ["black", "green"],
+                "growth_pattern": "circular colonies",
+                "surface_type": "drywall"
+            },
+            "simple_explanation": "I can see dark fuzzy growth...",
+            "next_steps": ["immediate actions", "professional steps"],
+            "confidence": 90
+        }
+        """
+        
+        try:
+            response = self.openai_client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {
+                        "role": "user", 
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:image/jpeg;base64,{image_base64}",
+                                    "detail": "high"
+                                }
+                            }
+                        ]
+                    }
+                ],
+                response_format={"type": "json_object"},
+                temperature=0.1
+            )
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            return {"error": f"Phase 2 error: {str(e)}", "mold_detected": False}
+    
+    def phase_three_diagnostics(self, analysis_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Phase 3: Mold diagnostics expert interpretation"""
+        prompt = f"""
+        You are an expert in mold diagnostics. Interpret the following analysis results: 
+        {json.dumps(analysis_data, indent=2)}
+
+        Explain in plain language:
+        1. Presence/absence of mold.
+        2. Possible mold categories (e.g., Aspergillus, Penicillium, Cladosporium, Stachybotrys).
+        3. Potential health concerns.
+        4. Recommended actions.
+        
+        Respond in JSON format:
+        {{
+            "mold_presence": true/false,
+            "mold_categories": ["Aspergillus", "Penicillium"],
+            "health_concerns": "explanation of health risks",
+            "recommended_actions": ["action1", "action2"],
+            "risk_level": "Low/Medium/High"
+        }}
+        """
+        
+        try:
+            response = self.openai_client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                response_format={"type": "json_object"},
+                temperature=0.1
+            )
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            return {"error": f"Phase 3 error: {str(e)}", "mold_presence": False}
+    
+    def phase_four_supportive_guide(self, user_concerns: str, analysis_results: Dict[str, Any]) -> Dict[str, Any]:
+        """Phase 4: Supportive home health guide"""
+        prompt = f"""
+        You are a supportive home health guide. 
+        A user is worried about mold. Their concerns: {user_concerns}
+        Analysis results: {json.dumps(analysis_results, indent=2)}
+        
+        Respond in a friendly, reassuring way. Give them:
+        - An easy-to-read interpretation
+        - A short health/safety tip
+        - Encouragement
+        
+        Respond in JSON format:
+        {{
+            "interpretation": "friendly explanation",
+            "health_safety_tip": "practical advice",
+            "encouragement": "reassuring message"
+        }}
+        """
+        
+        try:
+            response = self.openai_client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.3
+            )
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            return {"error": f"Phase 4 error: {str(e)}"}
+    
+    def phase_five_structured_report(self, all_results: Dict[str, Any]) -> str:
+        """Phase 5: Create structured report"""
+        try:
+            mold_present = (
+                all_results.get('phase1', {}).get('mold_present', False) or
+                all_results.get('phase2', {}).get('mold_detected', False) or
+                all_results.get('phase3', {}).get('mold_presence', False)
+            )
+            
+            likely_species = (
+                all_results.get('phase1', {}).get('likely_species') or
+                ', '.join(all_results.get('phase3', {}).get('mold_categories', ['Unknown']))
+            )
+            
+            risk_level = all_results.get('phase3', {}).get('risk_level', 'Medium' if mold_present else 'Low')
+            
+            next_steps = (
+                all_results.get('phase1', {}).get('next_steps', []) +
+                all_results.get('phase2', {}).get('next_steps', []) +
+                all_results.get('phase3', {}).get('recommended_actions', [])
+            )
+            
+            # Remove duplicates while preserving order
+            unique_steps = []
+            for step in next_steps:
+                if step not in unique_steps:
+                    unique_steps.append(step)
+            
+            report = f"""
+MOLD ANALYSIS REPORT
+===================
+Sample ID: IMG_{datetime.now().strftime('%Y%m%d_%H%M%S')}
+Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+
+ANALYSIS RESULTS:
+Mold Presence: {'Yes' if mold_present else 'No'}
+Likely Species: {likely_species}
+Risk Level: {risk_level}
+
+VISUAL CHARACTERISTICS:
+{json.dumps(all_results.get('phase2', {}).get('visual_features', {}), indent=2)}
+
+EXPERT ANALYSIS:
+{all_results.get('phase1', {}).get('homeowner_explanation', 'No explanation available')}
+
+HEALTH ASSESSMENT:
+{all_results.get('phase3', {}).get('health_concerns', 'No specific health concerns identified')}
+
+RECOMMENDED NEXT STEPS:
+{chr(10).join([f"• {step}" for step in unique_steps[:5]])}
+
+SUPPORTIVE GUIDANCE:
+{all_results.get('phase4', {}).get('interpretation', '')}
+
+SAFETY TIP:
+{all_results.get('phase4', {}).get('health_safety_tip', 'Always wear protective equipment when dealing with suspected mold.')}
+
+DISCLAIMER: This analysis is for informational purposes only. For definitive identification and health assessments, consult a certified mold professional or mycologist.
+            """
+            
+            return report.strip()
+            
+        except Exception as e:
+            return f"Report generation error: {str(e)}"
+    
+    def complete_analysis(self, image_base64: str = None, text_description: str = "", user_concerns: str = "") -> Dict[str, Any]:
+        """Run complete 5-phase analysis"""
+        results = {}
+        
+        # Phase 1: Microbiologist analysis (if text description provided)
+        if text_description:
+            results['phase1'] = self.phase_one_microbiologist(text_description)
+        
+        # Phase 2: Visual expert analysis (if image provided)
+        if image_base64:
+            results['phase2'] = self.phase_two_visual_expert(image_base64)
+        
+        # Phase 3: Diagnostics expert (combines previous results)
+        phase3_input = {
+            'phase1_results': results.get('phase1', {}),
+            'phase2_results': results.get('phase2', {})
+        }
+        results['phase3'] = self.phase_three_diagnostics(phase3_input)
+        
+        # Phase 4: Supportive guide
+        if user_concerns:
+            results['phase4'] = self.phase_four_supportive_guide(user_concerns, results)
+        
+        # Phase 5: Structured report
+        results['final_report'] = self.phase_five_structured_report(results)
+        
+        # Create unified result format
+        mold_detected = (
+            results.get('phase1', {}).get('mold_present', False) or
+            results.get('phase2', {}).get('mold_detected', False) or
+            results.get('phase3', {}).get('mold_presence', False)
+        )
+        
+        unified_result = {
+            'mold_present': mold_detected,
+            'confidence_percentage': max(
+                results.get('phase1', {}).get('confidence', 0),
+                results.get('phase2', {}).get('confidence', 0)
+            ),
+            'detection_method': '5-Phase Expert Analysis',
+            'detailed_analysis': results.get('phase1', {}).get('homeowner_explanation', '') + " " + results.get('phase2', {}).get('simple_explanation', ''),
+            'visual_characteristics': results.get('phase2', {}).get('visual_features', {}),
+            'species_identification': [{'species_name': results.get('phase1', {}).get('likely_species', 'Unknown')}] if results.get('phase1', {}).get('likely_species') else [],
+            'health_risk_assessment': {
+                'risk_level': results.get('phase3', {}).get('risk_level', 'Unknown'),
+                'concerns': results.get('phase3', {}).get('health_concerns', 'No specific concerns')
+            },
+            'recommendations': {
+                'immediate': results.get('phase1', {}).get('next_steps', [])[:3],
+                'professional_testing': mold_detected,
+                'safety_precautions': ['Wear protective equipment', 'Ensure good ventilation']
+            },
+            'phase_results': results
+        }
+        
+        return unified_result

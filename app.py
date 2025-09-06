@@ -126,15 +126,34 @@ def main():
                         # Perform image analysis
                         with st.spinner("Analyzing mold sample images..."):
                             try:
+                                from phase_analyzer import PhaseAnalyzer
                                 from hybrid_mold_analyzer import HybridMoldAnalyzer
-                                image_analyzer = HybridMoldAnalyzer()
+                                
+                                # Initialize analyzers
+                                phase_analyzer = PhaseAnalyzer()
+                                hybrid_analyzer = HybridMoldAnalyzer()
                                 
                                 # Process first uploaded image
                                 main_image = uploaded_files[0]
+                                image_base64, image_info = hybrid_analyzer.process_image(main_image)
                                 
-                                # Process and analyze image using hybrid approach
-                                image_base64, image_info = image_analyzer.process_image(main_image)
-                                results = image_analyzer.analyze_mold_hybrid(image_base64)
+                                # Create user input for comprehensive analysis
+                                text_description = f"""
+                                Growth kit type: {growth_kit_type}
+                                Incubation time: {incubation_time} days
+                                Sample location: {sample_location}
+                                Health symptoms: {health_symptoms}
+                                Image analysis: Visual inspection of mold sample photo
+                                """
+                                
+                                user_concerns = f"I found this mold sample and I'm concerned about {health_symptoms}" if health_symptoms else "I'm concerned about potential mold in my home"
+                                
+                                # Run complete 5-phase analysis
+                                results = phase_analyzer.complete_analysis(
+                                    image_base64=image_base64,
+                                    text_description=text_description,
+                                    user_concerns=user_concerns
+                                )
                                 
                                 # Store results and image info
                                 st.session_state.analysis_results = results
