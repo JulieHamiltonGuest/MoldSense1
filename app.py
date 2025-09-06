@@ -126,6 +126,7 @@ def main():
                         # Perform image analysis
                         with st.spinner("Analyzing mold sample images..."):
                             try:
+                                from image_analyzer import ImageMoldAnalyzer
                                 image_analyzer = ImageMoldAnalyzer()
                                 
                                 # Process first uploaded image (can be extended for multiple images)
@@ -235,7 +236,7 @@ def main():
                 st.header("🔍 Image Analysis Summary")
                 
                 # Display uploaded image thumbnail
-                if st.session_state.get('uploaded_image'):
+                if st.session_state.get('uploaded_image') is not None:
                     st.image(st.session_state.uploaded_image, caption="Analyzed Image", width=250)
                 
                 # Mold presence indicator for image analysis
@@ -485,33 +486,44 @@ def main():
             if results['step4']['professional_testing_recommended']:
                 st.error("**🔬 Professional Testing Recommended**")
                 st.write(results['step4']['testing_rationale'])
-            
-            # Export functionality
-            st.markdown("---")
-            col1, col2, col3 = st.columns([1, 1, 2])
-            
-            with col1:
-                if st.button("📄 Generate Report", type="secondary"):
+        
+        # Export functionality
+        st.markdown("---")
+        col1, col2, col3 = st.columns([1, 1, 2])
+        
+        with col1:
+            if st.button("📄 Generate Report", type="secondary"):
+                if mode == 'image':
+                    from image_analyzer import ImageMoldAnalyzer
+                    image_analyzer = ImageMoldAnalyzer()
+                    image_info = st.session_state.get('image_info', {})
+                    report_content = image_analyzer.generate_image_analysis_report(results, image_info)
+                else:
                     report_content = generate_report(results, st.session_state.get('sample_description', ''))
-                    st.session_state.report_content = report_content
-                    st.success("Report generated!")
-            
-            with col2:
+                st.session_state.report_content = report_content
+                st.success("Report generated!")
+        
+        with col2:
+            if 'report_content' in st.session_state:
+                st.download_button(
+                    label="📥 Download Report",
+                    data=st.session_state.report_content,
+                    file_name=f"mold_analysis_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
+                    mime="text/plain"
+                )
+        
+        with col3:
+            if st.button("🔄 Start New Analysis"):
+                st.session_state.analysis_complete = False
+                st.session_state.analysis_results = None
+                st.session_state.analysis_mode = None
                 if 'report_content' in st.session_state:
-                    st.download_button(
-                        label="📥 Download Report",
-                        data=st.session_state.report_content,
-                        file_name=f"mold_analysis_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
-                        mime="text/plain"
-                    )
-            
-            with col3:
-                if st.button("🔄 Start New Analysis"):
-                    st.session_state.analysis_complete = False
-                    st.session_state.analysis_results = None
-                    if 'report_content' in st.session_state:
-                        del st.session_state.report_content
-                    st.rerun()
+                    del st.session_state.report_content
+                if 'uploaded_image' in st.session_state:
+                    del st.session_state.uploaded_image
+                if 'image_info' in st.session_state:
+                    del st.session_state.image_info
+                st.rerun()
         
         # Disclaimer
         st.markdown("---")
