@@ -362,19 +362,43 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
                 {'High': 3, 'Medium': 2, 'Low': 1}.get(x.get('risk_level', 'Low'), 1))
             overall_risk = highest_risk_match.get('risk_level', 'Low')
         
+        # Calculate normalized confidence scores
+        main_confidence = max(
+            results.get('phase1', {}).get('confidence', 0),
+            results.get('phase2', {}).get('confidence', 0)
+        )
+        
+        # If species were identified but AI confidence is low, boost the main confidence
+        if species_matches and main_confidence < 50:
+            main_confidence = max(main_confidence, species_matches[0]['confidence'])
+        
+        # Normalize species confidence scores to sum to 100%
+        if len(species_matches) > 1:
+            total_species_confidence = sum(match['confidence'] for match in species_matches)
+            if total_species_confidence > 100:
+                # Normalize to 100% while maintaining relative proportions
+                for i, match in enumerate(species_matches):
+                    if i == 0:  # Primary match gets at least 60%
+                        species_matches[i]['confidence'] = max(60, int((match['confidence'] / total_species_confidence) * 100))
+                    else:  # Secondary matches get remaining percentage, distributed proportionally
+                        remaining_percent = 100 - species_matches[0]['confidence']
+                        secondary_total = total_species_confidence - species_matches[0]['confidence']
+                        if secondary_total > 0:
+                            species_matches[i]['confidence'] = int((match['confidence'] / secondary_total) * remaining_percent)
+                        else:
+                            species_matches[i]['confidence'] = max(5, int(remaining_percent / (len(species_matches) - 1)))
+        
         unified_result = {
             'mold_present': mold_detected,
-            'confidence_percentage': max(
-                results.get('phase1', {}).get('confidence', 0),
-                results.get('phase2', {}).get('confidence', 0)
-            ),
+            'confidence_percentage': main_confidence,
             'detection_method': '5-Phase Expert Analysis with Database Matching',
             'detailed_analysis': results.get('phase1', {}).get('homeowner_explanation', '') + " " + results.get('phase2', {}).get('simple_explanation', ''),
             'visual_characteristics': results.get('phase2', {}).get('visual_features', {}),
             'species_identification': species_matches,
             'database_analysis': {
                 'top_matches': identified_genera,
-                'health_risk_assessment': health_risk
+                'health_risk_assessment': health_risk,
+                'confidence_distribution': [f"{match['species_name']}: {match['confidence']}%" for match in species_matches[:3]]
             },
             'health_risk_assessment': {
                 'risk_level': overall_risk if mold_detected else 'Low',
