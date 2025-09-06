@@ -3,6 +3,7 @@ import json
 from openai import OpenAI
 from datetime import datetime
 from typing import Dict, Any
+from enhanced_mold_database import EnhancedMoldDatabase
 
 class PhaseAnalyzer:
     def __init__(self):
@@ -10,6 +11,7 @@ class PhaseAnalyzer:
         # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
         # do not change this unless explicitly requested by the user
         self.model = "gpt-5"
+        self.mold_db = EnhancedMoldDatabase()
     
     def phase_one_microbiologist(self, user_input: str) -> Dict[str, Any]:
         """Phase 1: Microbiologist analysis"""
@@ -45,30 +47,46 @@ class PhaseAnalyzer:
     
     def phase_two_visual_expert(self, image_base64: str) -> Dict[str, Any]:
         """Phase 2: Environmental mold expert visual analysis"""
-        prompt = """
-        You are an environmental mold expert. A user uploaded a photo of suspected mold. 
-        Analyze the visual features: color, growth pattern, surface type. 
-        Determine if it appears consistent with mold growth, and explain in simple terms. 
-        Provide clear next steps for the user.
         
-        Look carefully for:
-        - Dark, green, black, or white fuzzy growths
-        - Circular or irregular colonies
-        - Discolored patches
-        - Organic growth patterns
+        # Get database species info for reference
+        high_risk_species = self.mold_db.get_high_risk_species()
+        
+        prompt = f"""
+        You are an environmental mold expert with access to a comprehensive database of 16 common household molds. 
+        A user uploaded a photo of suspected mold. Analyze the visual features carefully.
+        
+        Common household molds to consider:
+        HIGH RISK: {', '.join(high_risk_species)} 
+        MEDIUM RISK: Penicillium, Cladosporium, Trichoderma, Curvularia, Ulocladium, Epicoccum
+        LOW RISK: Mucor, Rhizopus, Aureobasidium, Wallemia, Scopulariopsis
+        
+        Look for these specific characteristics:
+        - Aspergillus: black/green/yellow powdery colonies
+        - Stachybotrys: black slimy/powdery on cellulose materials  
+        - Penicillium: blue-green velvety brush-like patterns
+        - Alternaria: dark brown/black woolly large spores
+        - Cladosporium: dark green/brown velvety on surfaces
+        - Chaetomium: gray/brown cottony on water-damaged materials
+        
+        Be VERY sensitive to detection - if you see ANY organic growth, discoloration, or suspicious patterns, mark as mold detected.
         
         Respond in JSON format:
-        {
+        {{
             "mold_detected": true/false,
-            "visual_features": {
-                "colors": ["black", "green"],
-                "growth_pattern": "circular colonies",
-                "surface_type": "drywall"
-            },
-            "simple_explanation": "I can see dark fuzzy growth...",
+            "visual_features": {{
+                "primary_colors": ["black", "green"],
+                "secondary_colors": ["brown", "white"],
+                "texture_description": "fuzzy and velvety",
+                "growth_pattern": "circular colonies with radiating patterns",
+                "surface_type": "drywall",
+                "colony_size": "small/medium/large",
+                "distribution": "scattered/clustered/extensive"
+            }},
+            "likely_genera": ["Aspergillus", "Penicillium"],
+            "simple_explanation": "I can see dark fuzzy growth consistent with mold...",
             "next_steps": ["immediate actions", "professional steps"],
             "confidence": 90
-        }
+        }}
         """
         
         try:
@@ -250,6 +268,27 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
         # Phase 5: Structured report
         results['final_report'] = self.phase_five_structured_report(results)
         
+        # Enhanced species identification using database
+        species_matches = []
+        phase2_results = results.get('phase2', {})
+        
+        if phase2_results.get('visual_features'):
+            visual_features = phase2_results['visual_features']
+            colors = visual_features.get('primary_colors', []) + visual_features.get('secondary_colors', [])
+            texture = visual_features.get('texture_description', '')
+            growth_pattern = visual_features.get('growth_pattern', '')
+            
+            # Use database to identify species
+            database_matches = self.mold_db.identify_species_by_characteristics(colors, texture, growth_pattern)
+            for match in database_matches[:3]:  # Top 3 matches
+                species_matches.append({
+                    'species_name': f"{match['genus']} {match['species']}",
+                    'confidence': match['confidence'],
+                    'reasoning': match['reasoning'],
+                    'risk_level': match['risk_level'],
+                    'health_effects': match['health_effects']
+                })
+        
         # Create unified result format
         mold_detected = (
             results.get('phase1', {}).get('mold_present', False) or
@@ -257,24 +296,39 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
             results.get('phase3', {}).get('mold_presence', False)
         )
         
+        # Analyze health risk based on identified species
+        identified_genera = [match['genus'] for match in self.mold_db.identify_species_by_characteristics(
+            phase2_results.get('visual_features', {}).get('primary_colors', []),
+            phase2_results.get('visual_features', {}).get('texture_description', ''),
+            phase2_results.get('visual_features', {}).get('growth_pattern', '')
+        )[:3]]
+        
+        health_risk = self.mold_db.analyze_health_risk(identified_genera)
+        
         unified_result = {
             'mold_present': mold_detected,
             'confidence_percentage': max(
                 results.get('phase1', {}).get('confidence', 0),
                 results.get('phase2', {}).get('confidence', 0)
             ),
-            'detection_method': '5-Phase Expert Analysis',
+            'detection_method': '5-Phase Expert Analysis with Database Matching',
             'detailed_analysis': results.get('phase1', {}).get('homeowner_explanation', '') + " " + results.get('phase2', {}).get('simple_explanation', ''),
             'visual_characteristics': results.get('phase2', {}).get('visual_features', {}),
-            'species_identification': [{'species_name': results.get('phase1', {}).get('likely_species', 'Unknown')}] if results.get('phase1', {}).get('likely_species') else [],
+            'species_identification': species_matches,
+            'database_analysis': {
+                'top_matches': identified_genera,
+                'health_risk_assessment': health_risk
+            },
             'health_risk_assessment': {
-                'risk_level': results.get('phase3', {}).get('risk_level', 'Unknown'),
-                'concerns': results.get('phase3', {}).get('health_concerns', 'No specific concerns')
+                'risk_level': health_risk.get('overall_risk', results.get('phase3', {}).get('risk_level', 'Unknown')),
+                'concerns': results.get('phase3', {}).get('health_concerns', 'No specific concerns'),
+                'allergenic_concerns': health_risk.get('allergenic_concerns', []),
+                'toxic_concerns': health_risk.get('toxic_concerns', [])
             },
             'recommendations': {
                 'immediate': results.get('phase1', {}).get('next_steps', [])[:3],
                 'professional_testing': mold_detected,
-                'safety_precautions': ['Wear protective equipment', 'Ensure good ventilation']
+                'safety_precautions': ['Wear protective equipment', 'Ensure good ventilation', 'Avoid disturbing the mold']
             },
             'phase_results': results
         }
