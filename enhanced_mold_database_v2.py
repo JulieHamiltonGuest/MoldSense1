@@ -266,13 +266,21 @@ class EnhancedMoldDatabaseV2:
             
         genus_data = self.mold_data[genus]
         
-        # Find the specific species or use the first one
+        # Find the specific species or use the first one  
         species_info = None
         if species:
+            # Try exact match first
             for sp in genus_data['species']:
                 if sp['name'].lower() == species.lower():
                     species_info = sp
                     break
+            
+            # Try partial match if exact fails
+            if not species_info:
+                for sp in genus_data['species']:
+                    if species.lower() in sp['name'].lower() or sp['name'].lower() in species.lower():
+                        species_info = sp
+                        break
         
         if not species_info and genus_data['species']:
             species_info = genus_data['species'][0]  # Use first species as default

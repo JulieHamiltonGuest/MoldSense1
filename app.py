@@ -444,13 +444,19 @@ def main():
                                 st.write(f"**Species:** {species_part if species_part else 'Multiple species possible'}")
                                 st.write(f"**Scientific Name:** {species_name}")
                                 
+                                # Try to get basic genus info even if detailed lookup failed
+                                genus_info = phase_analyzer.mold_db.get_species_info(genus)
+                                
                                 st.markdown("### 🏠 **Potential Areas of Growth in Your Home**")
-                                st.info("Detailed growth location information not available - consult a professional for specific guidance")
+                                if genus_info and 'indoor_growth' in str(genus_info):
+                                    st.write("Basic growth pattern information available - consult professional for detailed guidance")
+                                else:
+                                    st.info("Growth location data not available from database - consult a professional for specific guidance")
                                 
                                 st.markdown("### ⚕️ **Health Information**")
-                                st.write("**Allergenic Potential:** Information not available - consult a professional")
-                                st.write("**Known/Suspected Toxins:** Information not available - consult a professional") 
-                                st.write("**Health Effects Summary:** Information not available - consult a professional")
+                                st.write("**Allergenic Potential:** Database information not available - consult a professional")
+                                st.write("**Known/Suspected Toxins:** Database information not available - consult a professional") 
+                                st.write("**Health Effects Summary:** Database information not available - consult a professional")
                                 
                                 if species.get('risk_level'):
                                     if species['risk_level'] == 'High':
