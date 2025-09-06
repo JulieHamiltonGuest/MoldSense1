@@ -3,7 +3,7 @@ import pandas as pd
 from datetime import datetime
 import io
 from mold_analyzer import MoldAnalyzer
-from image_analyzer import ImageMoldAnalyzer
+# Note: image_analyzer import is now handled dynamically in the analysis sections
 from utils import generate_report
 
 def main():
