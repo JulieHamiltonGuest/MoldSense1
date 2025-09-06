@@ -126,15 +126,15 @@ def main():
                         # Perform image analysis
                         with st.spinner("Analyzing mold sample images..."):
                             try:
-                                from simple_image_analyzer import SimpleImageAnalyzer
-                                image_analyzer = SimpleImageAnalyzer()
+                                from hybrid_mold_analyzer import HybridMoldAnalyzer
+                                image_analyzer = HybridMoldAnalyzer()
                                 
                                 # Process first uploaded image
                                 main_image = uploaded_files[0]
                                 
-                                # Process and analyze image
+                                # Process and analyze image using hybrid approach
                                 image_base64, image_info = image_analyzer.process_image(main_image)
-                                results = image_analyzer.analyze_mold_image(image_base64)
+                                results = image_analyzer.analyze_mold_hybrid(image_base64)
                                 
                                 # Store results and image info
                                 st.session_state.analysis_results = results
