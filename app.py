@@ -126,26 +126,15 @@ def main():
                         # Perform image analysis
                         with st.spinner("Analyzing mold sample images..."):
                             try:
-                                from image_analyzer import ImageMoldAnalyzer
-                                image_analyzer = ImageMoldAnalyzer()
+                                from simple_image_analyzer import SimpleImageAnalyzer
+                                image_analyzer = SimpleImageAnalyzer()
                                 
-                                # Process first uploaded image (can be extended for multiple images)
+                                # Process first uploaded image
                                 main_image = uploaded_files[0]
                                 
-                                # Preprocess image
-                                image_base64, image_info = image_analyzer.preprocess_image(main_image)
-                                
-                                # Create context
-                                image_context = {
-                                    'growth_kit_type': growth_kit_type,
-                                    'incubation_time': incubation_time,
-                                    'sample_location': sample_location,
-                                    'health_symptoms': health_symptoms,
-                                    'num_images': len(uploaded_files)
-                                }
-                                
-                                # Analyze image
-                                results = image_analyzer.analyze_mold_image(image_base64, image_context)
+                                # Process and analyze image
+                                image_base64, image_info = image_analyzer.process_image(main_image)
+                                results = image_analyzer.analyze_mold_image(image_base64)
                                 
                                 # Store results and image info
                                 st.session_state.analysis_results = results
@@ -503,10 +492,40 @@ def main():
         with col1:
             if st.button("📄 Generate Report", type="secondary"):
                 if mode == 'image':
-                    from image_analyzer import ImageMoldAnalyzer
-                    image_analyzer = ImageMoldAnalyzer()
-                    image_info = st.session_state.get('image_info', {})
-                    report_content = image_analyzer.generate_image_analysis_report(results, image_info)
+                    # Generate simple image report
+                    from datetime import datetime
+                    report_lines = [
+                        "MOLD IMAGE ANALYSIS REPORT",
+                        "=" * 40,
+                        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+                        "",
+                        f"Mold Detected: {'Yes' if results.get('mold_present') else 'No'}",
+                        f"Confidence: {results.get('confidence_percentage', 0)}%",
+                        "",
+                        "Visual Characteristics:",
+                        f"Colors: {', '.join(results.get('visual_characteristics', {}).get('primary_colors', []))}",
+                        f"Texture: {results.get('visual_characteristics', {}).get('texture_description', 'Not specified')}",
+                        "",
+                        f"Analysis: {results.get('detailed_analysis', 'No detailed analysis available')}",
+                        "",
+                        "Species Identification:",
+                    ]
+                    
+                    species_list = results.get('species_identification', [])
+                    if species_list:
+                        for species in species_list:
+                            report_lines.append(f"- {species.get('species_name', 'Unknown')} (Confidence: {species.get('confidence', 0)}%)")
+                    else:
+                        report_lines.append("- No specific species identified")
+                    
+                    report_lines.extend([
+                        "",
+                        f"Risk Level: {results.get('health_risk_assessment', {}).get('risk_level', 'Unknown')}",
+                        "",
+                        "DISCLAIMER: This is preliminary analysis only. Consult professionals for definitive identification."
+                    ])
+                    
+                    report_content = "\n".join(report_lines)
                 else:
                     report_content = generate_report(results, st.session_state.get('sample_description', ''))
                 st.session_state.report_content = report_content
