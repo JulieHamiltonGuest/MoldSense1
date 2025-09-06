@@ -48,28 +48,35 @@ class SimpleImageAnalyzer:
     def analyze_mold_image(self, image_base64: str) -> Dict[str, Any]:
         """Analyze image for mold using OpenAI"""
         try:
-            # Simple, direct prompt for mold detection
-            system_prompt = """You are an expert at identifying mold and fungi in images. 
+            # Enhanced prompt specifically designed to catch mold from DIY growth kits
+            system_prompt = """You are a specialized mold identification expert analyzing samples from DIY mold growth kits. These kits are designed to grow mold from air samples, so expect to see mold growth patterns.
 
-Look at this image carefully and determine:
-1. Is there any mold, fungus, or microbial growth visible?
-2. What colors and textures do you see?
-3. What species might this be?
+CRITICAL: This image is from a DIY mold growth kit where mold is EXPECTED to be present. Look for:
 
-Respond with a JSON object in exactly this format:
+1. **Fuzzy growth patterns** - any fuzzy, cotton-like, or fluffy textures
+2. **Discoloration patches** - darker spots, colored areas, or unusual patches  
+3. **Circular colonies** - round growths typical of mold colonies
+4. **Textural changes** - areas that look different from the substrate
+5. **Color variations** - black, green, white, gray, blue, yellow spots or areas
+6. **Hair-like structures** - fine filaments or web-like patterns
+7. **Powdery surfaces** - dusty or powdery looking areas
+
+Even small, subtle growths should be considered mold. Be sensitive to detect mold - err on the side of detection rather than missing it.
+
+Respond with JSON:
 {
     "mold_present": true/false,
     "confidence": 85,
-    "colors_seen": ["black", "green"],
-    "texture": "fuzzy and velvety",
-    "likely_species": "Aspergillus niger",
-    "risk_level": "Medium",
-    "description": "I can see dark colored fuzzy growth..."
+    "colors_seen": ["describe all colors you see"],
+    "texture": "detailed texture description", 
+    "likely_species": "species name or 'Mixed species'",
+    "risk_level": "Low/Medium/High",
+    "description": "detailed description of what you observe"
 }
 
-Be thorough in your analysis. If you see ANY organic growth, discoloration, or unusual textures, it's likely mold."""
+IMPORTANT: If you see ANY suspicious growth, discoloration, fuzzy areas, or unusual textures, mark mold_present as true."""
 
-            user_prompt = "Analyze this image for mold or fungal growth. Look carefully at all areas of the image."
+            user_prompt = "This is an image from a DIY mold growth kit. Carefully examine the entire image for any signs of mold growth, no matter how small or subtle. These kits are specifically designed to grow mold, so look for any organic growth patterns, discoloration, or textural changes that indicate mold presence."
 
             response = self.openai_client.chat.completions.create(
                 model=self.model,
@@ -91,7 +98,7 @@ Be thorough in your analysis. If you see ANY organic growth, discoloration, or u
                 ],
                 response_format={"type": "json_object"},
                 max_tokens=800,
-                temperature=0.1
+                temperature=0.0
             )
             
             content = response.choices[0].message.content
