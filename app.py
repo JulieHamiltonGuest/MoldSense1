@@ -253,26 +253,6 @@ def main():
                 else:
                     st.success("✅ **No Mold Detected**")
                 
-                # Confidence level
-                confidence = results.get('confidence_percentage', 0)
-                st.metric("AI Confidence", f"{confidence}%")
-                
-                # Risk level from health assessment
-                health_risk = results.get('health_risk_assessment', {})
-                risk = health_risk.get('risk_level', 'Unknown')
-                if risk == "High":
-                    st.error(f"🔴 Risk Level: {risk}")
-                elif risk == "Medium":
-                    st.warning(f"🟡 Risk Level: {risk}")
-                else:
-                    st.info(f"🟢 Risk Level: {risk}")
-                    
-                # Top identified species
-                species_list = results.get('species_identification', [])
-                if species_list:
-                    top_species = species_list[0]
-                    st.write(f"**Most Likely:** {top_species.get('species_name', 'Unknown')}")
-                    st.write(f"**Confidence:** {top_species.get('confidence', 0)}%")
                     
             else:  # Text analysis mode
                 st.header("📊 Analysis Summary")
@@ -304,51 +284,6 @@ def main():
         mode = st.session_state.get('analysis_mode', 'text')
         
         if mode == 'image':
-            st.header("📷 Detailed Image Analysis Results")
-            
-            # Image Information
-            if st.session_state.get('image_info'):
-                image_info = st.session_state.image_info
-                st.subheader("📊 Image Information")
-                col1, col2, col3 = st.columns(3)
-                with col1:
-                    st.metric("Resolution", f"{image_info.get('width', 0)} x {image_info.get('height', 0)}")
-                with col2:
-                    st.metric("File Size", f"{image_info.get('size_mb', 0):.2f} MB")
-                with col3:
-                    st.metric("Format", image_info.get('format', 'Unknown'))
-            
-            # Mold Detection Results
-            st.subheader("🔍 Mold Detection")
-            col1, col2 = st.columns([3, 1])
-            
-            with col1:
-                if results.get('mold_present', False):
-                    st.error("**Mold detected** in the uploaded image.")
-                else:
-                    st.success("**No mold detected** in the uploaded image.")
-                
-                # Detailed analysis
-                if results.get('detailed_analysis'):
-                    st.write("**Visual Observation:**")
-                    st.write(results['detailed_analysis'])
-                
-                # Visual characteristics
-                visual_chars = results.get('visual_characteristics', {})
-                if visual_chars:
-                    st.write("**Visual Characteristics:**")
-                    if visual_chars.get('primary_colors'):
-                        st.write(f"• **Colors:** {', '.join(visual_chars['primary_colors'])}")
-                    if visual_chars.get('texture_description'):
-                        st.write(f"• **Texture:** {visual_chars['texture_description']}")
-                    if visual_chars.get('growth_pattern'):
-                        st.write(f"• **Growth Pattern:** {visual_chars['growth_pattern']}")
-                    if visual_chars.get('colony_size'):
-                        st.write(f"• **Colony Size:** {visual_chars['colony_size']}")
-                    if visual_chars.get('colony_shape'):
-                        st.write(f"• **Colony Shape:** {visual_chars['colony_shape']}")
-            
-            
             # Enhanced Species Identification with Database Details
             if results.get('mold_present', False):
                 st.subheader("🧬 Species Identification")
