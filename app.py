@@ -351,15 +351,11 @@ def main():
             with col2:
                 st.metric("AI Confidence", f"{results.get('confidence_percentage', 0)}%")
             
-            # Enhanced Species Identification with Database Details  
-            st.write(f"DEBUG: Mold present: {results.get('mold_present', False)}")  # Debug line
-            st.write(f"DEBUG: Results keys: {list(results.keys())}")  # Debug line
+            # Enhanced Species Identification with Database Details
             if results.get('mold_present', False):
                 st.subheader("🧬 Species Identification")
                 
                 species_list = results.get('species_identification', [])
-                st.write(f"DEBUG: Found {len(species_list)} species in results")  # Debug line
-                st.write(f"DEBUG: First species: {species_list[0] if species_list else 'None'}")  # Debug line
                 if species_list:
                     # Get the phase analyzer for detailed database info
                     from phase_analyzer import PhaseAnalyzer
@@ -383,9 +379,7 @@ def main():
                             genus = species_name
                             species_part = None
                             
-                        st.write(f"DEBUG: Looking up genus='{genus}', species='{species_part}'")  # Debug
                         detailed_info = phase_analyzer.mold_db.get_detailed_species_info(genus, species_part)
-                        st.write(f"DEBUG: Got detailed_info: {bool(detailed_info)}")  # Debug
                         
                         if detailed_info:
                             # Create expandable detailed information section
