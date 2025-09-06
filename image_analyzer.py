@@ -73,11 +73,24 @@ class ImageMoldAnalyzer:
                 })
             
             # Create comprehensive prompt for mold analysis
-            system_prompt = f"""You are an expert mycologist analyzing mold samples from DIY growth kits. 
+            system_prompt = f"""You are an expert mycologist with extensive experience analyzing mold samples from DIY growth kits and petri dishes.
 
-Analyze this mold image and provide a detailed JSON response with the following structure:
+CRITICAL: You are analyzing images from DIY MOLD GROWTH KITS - these are specifically designed to cultivate mold, so if you see ANY fungal growth, organic material, fuzzy textures, colored spots, or microbial colonies, it is LIKELY mold.
+
+Look carefully for:
+- Fuzzy, powdery, or velvety textures 
+- Colored growths (black, green, white, gray, blue, yellow, pink)
+- Circular or irregular colonies
+- Thread-like structures (hyphae)
+- Spore formations
+- Any microbial growth patterns
+- Discoloration on growth medium
+
+Be SENSITIVE to detecting mold - err on the side of detection rather than missing it. If you see organic growth of any kind in a DIY mold kit, it's very likely mold.
+
+Provide a detailed JSON response:
 {{
-    "mold_present": boolean,
+    "mold_present": boolean (be liberal in detection - if there's any doubt, say true),
     "confidence_percentage": number (0-100),
     "visual_characteristics": {{
         "primary_colors": ["color1", "color2"],
@@ -98,7 +111,7 @@ Analyze this mold image and provide a detailed JSON response with the following 
         "risk_level": "Low/Medium/High",
         "concerns": "specific health concerns based on identified species"
     }},
-    "detailed_analysis": "comprehensive description of what you observe in the image",
+    "detailed_analysis": "comprehensive description of what you observe in the image - describe ALL growths, colors, textures",
     "recommendations": {{
         "immediate": ["action1", "action2"],
         "professional_testing": boolean,
@@ -106,12 +119,20 @@ Analyze this mold image and provide a detailed JSON response with the following 
     }}
 }}
 
-Known mold species in our database for reference:
+Known mold species database:
 {json.dumps(species_list, indent=2)}
 
-Focus on visual characteristics like color, texture, growth patterns, and colony morphology. Be specific about what you observe and match it against known species."""
+REMEMBER: This is from a DIY MOLD GROWTH KIT - be sensitive to mold detection. Any organic growth is likely mold."""
 
-            user_prompt = "Analyze this mold sample image from a DIY growth kit. Provide detailed identification based on visual characteristics."
+            user_prompt = """Analyze this image from a DIY mold growth kit. This sample was specifically grown to cultivate mold, so look carefully for ANY signs of fungal growth, even if subtle.
+
+Look for:
+- Any fuzzy, powdery, or unusual textures
+- Any colored growths or spots (even faint ones)
+- Any organic material or colonies growing
+- Any discoloration or patterns on the growth medium
+
+Be thorough in your analysis and provide detailed visual identification. If you see ANY organic growth in this DIY mold kit, it's very likely mold."""
             
             # Add context if provided
             if context:
