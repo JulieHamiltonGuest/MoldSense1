@@ -285,3 +285,41 @@ class EnhancedMoldDatabaseV2:
             },
             'additional_notes': species_info.get('notes', 'No additional notes available')
         }
+    
+    def analyze_health_risk(self, identified_species: List[str]) -> Dict[str, Any]:
+        """Analyze health risk based on identified species"""
+        risk_assessment = {
+            'overall_risk': 'Low',
+            'allergenic_concerns': [],
+            'toxic_concerns': [],
+            'specific_recommendations': []
+        }
+        
+        high_risk_count = 0
+        medium_risk_count = 0
+        
+        for genus in identified_species:
+            if genus in self.mold_data:
+                data = self.mold_data[genus]
+                
+                if data['overall_risk_level'] == 'High':
+                    high_risk_count += 1
+                elif data['overall_risk_level'] == 'Medium':
+                    medium_risk_count += 1
+                
+                # Add specific concerns from species data
+                for species_info in data['species']:
+                    if 'allergen' in species_info.get('allergenic_potential', '').lower():
+                        risk_assessment['allergenic_concerns'].append(f"{genus}: {species_info.get('allergenic_potential', '')}")
+                    
+                    toxins = species_info.get('toxins', '')
+                    if toxins and 'not' not in toxins.lower():
+                        risk_assessment['toxic_concerns'].append(f"{genus}: {toxins}")
+        
+        # Determine overall risk
+        if high_risk_count > 0:
+            risk_assessment['overall_risk'] = 'High'
+        elif medium_risk_count > 0:
+            risk_assessment['overall_risk'] = 'Medium'
+        
+        return risk_assessment
