@@ -380,10 +380,6 @@ def main():
                             species_part = None
                             
                         detailed_info = phase_analyzer.mold_db.get_detailed_species_info(genus, species_part)
-                        # Show available genera for debugging
-                        available_genera = list(phase_analyzer.mold_db.mold_data.keys())
-                        st.write(f"**Debug:** Looking for '{genus}' in database. Available: {available_genera}")
-                        st.write(f"**Debug:** Database lookup {'✅ SUCCESS' if detailed_info else '❌ FAILED'}")
                         
                         if detailed_info:
                             # Create expandable detailed information section

@@ -3,7 +3,7 @@ import json
 from openai import OpenAI
 from datetime import datetime
 from typing import Dict, Any
-from enhanced_mold_database_v2 import EnhancedMoldDatabaseV2
+from enhanced_mold_database_v3 import EnhancedMoldDatabaseV3
 from reference_image_matcher import ReferenceImageMatcher
 
 class PhaseAnalyzer:
@@ -12,7 +12,7 @@ class PhaseAnalyzer:
         # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
         # do not change this unless explicitly requested by the user
         self.model = "gpt-5"
-        self.mold_db = EnhancedMoldDatabaseV2()
+        self.mold_db = EnhancedMoldDatabaseV3()
         self.image_matcher = ReferenceImageMatcher()
     
     def phase_one_microbiologist(self, user_input: str) -> Dict[str, Any]:
