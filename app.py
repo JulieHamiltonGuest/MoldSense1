@@ -621,7 +621,7 @@ def main():
                 st.download_button(
                     label="📥 Download Report",
                     data=st.session_state.report_content,
-                    file_name=f"mold_analysis_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
+                    file_name=f"mold_analysis_report.txt",
                     mime="text/plain"
                 )
         
