@@ -4,6 +4,7 @@ from openai import OpenAI
 from datetime import datetime
 from typing import Dict, Any
 from enhanced_mold_database import EnhancedMoldDatabase
+from reference_image_matcher import ReferenceImageMatcher
 
 class PhaseAnalyzer:
     def __init__(self):
@@ -12,6 +13,7 @@ class PhaseAnalyzer:
         # do not change this unless explicitly requested by the user
         self.model = "gpt-5"
         self.mold_db = EnhancedMoldDatabase()
+        self.image_matcher = ReferenceImageMatcher()
     
     def phase_one_microbiologist(self, user_input: str) -> Dict[str, Any]:
         """Phase 1: Microbiologist analysis"""
@@ -268,26 +270,66 @@ DISCLAIMER: This analysis is for informational purposes only. For definitive ide
         # Phase 5: Structured report
         results['final_report'] = self.phase_five_structured_report(results)
         
-        # Enhanced species identification using database
+        # Enhanced species identification using database AND reference images
         species_matches = []
         phase2_results = results.get('phase2', {})
         
+        # Visual pattern matching with reference images
+        reference_matches = []
+        if image_base64:
+            reference_matches = self.image_matcher.compare_with_references(image_base64)
+        
+        # Database-based matching
+        database_matches = []
         if phase2_results.get('visual_features'):
             visual_features = phase2_results['visual_features']
             colors = visual_features.get('primary_colors', []) + visual_features.get('secondary_colors', [])
             texture = visual_features.get('texture_description', '')
             growth_pattern = visual_features.get('growth_pattern', '')
             
-            # Use database to identify species
             database_matches = self.mold_db.identify_species_by_characteristics(colors, texture, growth_pattern)
-            for match in database_matches[:3]:  # Top 3 matches
-                species_matches.append({
-                    'species_name': f"{match['genus']} {match['species']}",
-                    'confidence': match['confidence'],
-                    'reasoning': match['reasoning'],
-                    'risk_level': match['risk_level'],
-                    'health_effects': match['health_effects']
-                })
+        
+        # Combine database and reference image results
+        combined_species = {}
+        
+        # Add database matches
+        for match in database_matches[:3]:
+            species_key = match['genus']
+            combined_species[species_key] = {
+                'species_name': f"{match['genus']} {match['species']}",
+                'confidence': match['confidence'],
+                'reasoning': match['reasoning'],
+                'risk_level': match['risk_level'],
+                'health_effects': match['health_effects'],
+                'method': 'Database characteristics'
+            }
+        
+        # Add reference image matches (boost confidence if also in database)
+        for ref_match in reference_matches[:3]:
+            species_key = ref_match['species']
+            ref_confidence = int(ref_match['similarity_score'] * 100)
+            
+            if species_key in combined_species:
+                # Boost confidence if both methods agree
+                combined_species[species_key]['confidence'] = min(95, 
+                    combined_species[species_key]['confidence'] + ref_confidence // 2)
+                combined_species[species_key]['method'] = 'Database + Reference Image Match'
+                combined_species[species_key]['reference_match'] = ref_match.get('matching_features', [])
+            else:
+                # Add new species from reference matching
+                combined_species[species_key] = {
+                    'species_name': species_key,
+                    'confidence': ref_confidence,
+                    'reasoning': f"Visual similarity to reference image: {', '.join(ref_match.get('matching_features', []))}",
+                    'risk_level': self.mold_db.get_species_info(species_key).get('risk_level', 'Unknown'),
+                    'health_effects': self.mold_db.get_species_info(species_key).get('health_effects', 'Unknown'),
+                    'method': 'Reference Image Match',
+                    'reference_match': ref_match.get('matching_features', [])
+                }
+        
+        # Convert to list and sort by confidence
+        species_matches = list(combined_species.values())
+        species_matches.sort(key=lambda x: x['confidence'], reverse=True)
         
         # Create unified result format
         mold_detected = (
